@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: ParkPredict API
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: false

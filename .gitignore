@@ -1,0 +1,56 @@
+# OS and IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.factorypath
+.project
+.settings/
+
+# Dependencies and build output
+node_modules/
+.pnpm-store/
+.next/
+out/
+build/
+.gradle/
+apps/api/bin/
+*.class
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs, tests and temporary files
+*.log
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+*.tmp
+*.swp
+*~
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment and local Spring configuration
+.env
+.env.*
+!.env.example
+application-local*.yml
+application-local*.yaml
+application-local*.properties
+application-secret*.yml
+application-secret*.yaml
+application-secret*.properties
+*.pem
+*.key
+*.p12
+*.pfx
