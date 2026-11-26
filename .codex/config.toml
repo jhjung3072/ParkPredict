@@ -1,0 +1,3 @@
+[mcp_servers.openaiDeveloperDocs]
+url = "https://developers.openai.com/mcp"
+enabled_tools = ["search_openai_docs", "list_openai_docs", "fetch_openai_doc"]

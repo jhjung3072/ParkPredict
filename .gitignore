@@ -54,3 +54,11 @@ application-secret*.properties
 *.key
 *.p12
 *.pfx
+
+# Local agent credentials
+/.codex/**/auth.json
+/.codex/**/credentials.json
+/.codex/**/.credentials.json
+/.agents/**/auth.json
+/.agents/**/credentials.json
+/.agents/**/.credentials.json

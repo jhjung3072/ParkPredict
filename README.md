@@ -19,12 +19,15 @@ ParkPredict는 실시간 주차 현황, 과거 혼잡도, 예상 요금, 목적�
 | 웹 | Next.js 16 App Router, React 19, TypeScript, Turbopack, Tailwind CSS 4, ESLint |
 | API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Gradle Wrapper와 Kotlin DSL, JUnit |
 
-향후 웹에 shadcn/ui, TanStack Query, Zustand, Kakao Maps SDK, Recharts, Sentry, Vitest, React Testing Library, Playwright를 적용할 예정입니다. API는 모듈러 모놀리스로 발전시키고 Spring Data JPA, Querydsl, Spring Security, Spring Batch, Flyway, OpenAPI/Swagger, Testcontainers를 단계적으로 추가할 예정입니다. 인프라 도입 후보는 PostgreSQL, PostGIS, Redis, Kafka, Docker Compose, Nginx, GitHub Actions, Prometheus, Grafana입니다.
+향후 웹에 shadcn/ui, TanStack Query, Zustand, Kakao Maps SDK, Recharts, Sentry, Vitest, React Testing Library, Playwright를 적용할 예정입니다. API는 모듈러 모놀리스로 발전시키고 Spring Data JPA, Querydsl, Spring Security, Spring Batch, Flyway, OpenAPI/Swagger, Testcontainers를 단계적으로 추가할 예정입니다. 인프라 도입 후보는 PostgreSQL, PostGIS, Redis, Kafka, Docker Compose, Nginx, Prometheus, Grafana입니다. GitHub Actions는 기본 Quality Gate에 사용합니다.
 
 ## 모노레포 구조
 
 ```text
 ParkPredict/
+├── .agents/skills/          # Codex 프로젝트 Skills와 Spec Kit Skills
+├── .codex/                  # 프로젝트 MCP 설정
+├── .specify/                # Spec Kit 헌법, 템플릿과 PowerShell 스크립트
 ├── apps/
 │   ├── web/                 # Next.js 앱
 │   └── api/                 # Spring Boot 앱과 Gradle Wrapper
@@ -32,6 +35,7 @@ ParkPredict/
 ├── infra/                   # 인프라 구성
 ├── docs/
 │   ├── architecture/
+│   ├── engineering/
 │   ├── requirements/
 │   ├── adr/
 │   └── api/
@@ -85,10 +89,25 @@ pnpm typecheck:web
 
 웹 또는 API만 빌드할 때는 각각 `pnpm build:web`, `pnpm build:api`를 사용합니다.
 
-## AI Harness Engineering 적용 계획
+| 명령어 | 검증 범위 |
+| --- | --- |
+| `pnpm verify:web` | 웹 Lint, Typecheck, 프로덕션 빌드 |
+| `pnpm verify:api` | Gradle 테스트와 API 빌드 |
+| `pnpm verify:architecture` | 저장소 구조, 문서 링크 및 Git에서 추적하는 민감 파일 경로 |
+| `pnpm verify:fast` | 아키텍처, 웹 Lint·Typecheck, API 테스트 |
+| `pnpm verify` | 전체 Quality Gate |
+| `pnpm test:harness` | 검증 스크립트 자체 테스트 |
 
-AI는 개발 과정에 사용합니다. `AGENTS.md`에 저장소 작업 규칙을 정리하고 GitHub Spec Kit으로 요구사항·명세·구현 작업을 연결할 예정입니다. Agent Skills와 MCP로 반복 작업에 필요한 도구를 연결하고, 테스트 결과와 코드 검토를 다음 작업에 반영하는 피드백 루프를 구성할 계획입니다. 명세와 중요한 변경 사항은 사람이 검토합니다. 서비스는 주차 가능성 예측에 AI나 LLM을 사용하지 않는 방향으로 설계합니다.
+GitHub Actions는 Push와 Pull Request에서 Linux 러너로 `pnpm install --frozen-lockfile`과 `pnpm verify`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
+
+## AI Harness Engineering
+
+[루트 AGENTS.md](AGENTS.md)는 저장소 작업 규칙과 문서 진입점을 제공합니다. 웹과 API 지침은 각 앱에서 적용합니다. Codex는 `.agents/skills/`에서 구현, 검증, 코드 리뷰와 명세 작성에 필요한 Skills를 찾습니다. 인증 정보가 필요 없는 OpenAI Docs MCP는 신뢰한 Codex 프로젝트에서 공식 문서를 조회하는 데 사용합니다.
+
+GitHub Spec Kit v1.4.5는 Codex Skills와 PowerShell 스크립트를 사용합니다. 기능 개발 시 Codex 대화에서 `$speckit-specify` → `$speckit-plan` → `$speckit-tasks` → `$speckit-implement` 순으로 실행하고, 검증과 리뷰 결과를 확인한 뒤 사용자 승인을 받습니다. 작은 수정은 범위 확인, 수정, 관련 검증과 결과 보고로 진행합니다. [개발 워크플로 및 Spec Kit 명령](docs/engineering/workflow.md)
+
+작업 유형별 문서는 [문서 색인](docs/README.md)에서, Codex 설정과 Skills는 [Harness 안내](docs/engineering/harness.md)에서 확인합니다. AI는 개발 과정에 사용하며 주차 가능성 예측은 관측 데이터와 별도로 정의할 계산 로직을 기반으로 설계합니다.
 
 ## 현재 진행 상태
 
-STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. 주차 기능의 구현은 공공데이터 API의 제공 범위, 갱신 주기, 과거 데이터 수집 가능 여부를 확인한 뒤 진행합니다.
+STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. 주차 기능의 구현은 공공데이터 API의 제공 범위, 갱신 주기, 과거 데이터 수집 가능 여부를 확인한 뒤 진행합니다.

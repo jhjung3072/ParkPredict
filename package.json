@@ -15,7 +15,13 @@
     "build:api": "node scripts/gradle.mjs build",
     "test:api": "node scripts/gradle.mjs test",
     "lint:web": "pnpm --filter web lint",
-    "typecheck:web": "pnpm --filter web typecheck"
+    "typecheck:web": "pnpm --filter web typecheck",
+    "verify:web": "node scripts/verify.mjs web",
+    "verify:api": "node scripts/verify.mjs api",
+    "verify:architecture": "node scripts/check-architecture.mjs",
+    "verify:fast": "node scripts/verify.mjs fast",
+    "verify": "node scripts/verify.mjs all",
+    "test:harness": "node --test scripts/harness.test.mjs"
   },
   "devDependencies": {
     "concurrently": "10.0.7"
