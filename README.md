@@ -115,4 +115,4 @@ GitHub Spec Kit v1.4.5는 Codex Skills와 PowerShell 스크립트를 사용합�
 
 ## 현재 진행 상태
 
-STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. STEP 3에서 로컬 데이터 인프라, Flyway 초기 마이그레이션과 Testcontainers 통합 테스트를 구성했습니다. 주차 기능의 구현은 공공데이터 API의 제공 범위, 갱신 주기, 과거 데이터 수집 가능 여부를 확인한 뒤 진행합니다.
+STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. STEP 3에서 로컬 데이터 인프라, Flyway 초기 마이그레이션과 Testcontainers 통합 테스트를 구성했습니다. STEP 4에서 공공데이터 제공 범위와 서울 공개 샘플을 조사하고 서비스 요구사항, MVP 출시 조건과 첫 기능 명세를 작성했습니다. [데이터 소스](docs/research/parking-data-sources.md) · [MVP 범위](docs/requirements/mvp-scope.md)

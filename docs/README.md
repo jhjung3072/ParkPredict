@@ -9,6 +9,9 @@
 | 기능 명세, 구현 계획 또는 소규모 수정 | [개발 워크플로](engineering/workflow.md), [프로젝트 헌법](../.specify/memory/constitution.md) |
 | 웹 또는 API 변경 | [웹 지침](../apps/web/AGENTS.md), [API 지침](../apps/api/AGENTS.md) 중 해당 영역 |
 | 데이터 흐름과 앱 사이의 관계 | [아키텍처 개요](architecture/overview.md) |
+| 공공 API와 지도 제공 범위 | [주차 데이터 소스](research/parking-data-sources.md), [데이터 타당성](research/data-feasibility.md), [카카오맵](research/kakao-maps.md) |
+| 서비스 요구사항과 출시 조건 | [서비스 요구사항](requirements/product-requirements.md), [MVP 범위](requirements/mvp-scope.md) |
+| 첫 기능 명세 | [전국 주차장 기본정보 수집](../specs/001-import-parking-basics/spec.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |
 | 구조적 결정 검토 | [모노레포](adr/0001-monorepo.md), [모듈러 모놀리스](adr/0002-modular-monolith.md), [AI Harness](adr/0003-ai-harness.md), [데이터 인프라](adr/0004-data-infrastructure.md) 중 해당 결정 |
