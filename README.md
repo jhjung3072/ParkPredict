@@ -17,9 +17,10 @@ ParkPredict는 실시간 주차 현황, 과거 혼잡도, 예상 요금, 목적�
 | --- | --- |
 | 워크스페이스 | Node.js 24 LTS, pnpm 10, pnpm Workspace |
 | 웹 | Next.js 16 App Router, React 19, TypeScript, Turbopack, Tailwind CSS 4, ESLint |
-| API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Gradle Wrapper와 Kotlin DSL, JUnit |
+| API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, JUnit, Testcontainers |
+| 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
 
-향후 웹에 shadcn/ui, TanStack Query, Zustand, Kakao Maps SDK, Recharts, Sentry, Vitest, React Testing Library, Playwright를 적용할 예정입니다. API는 모듈러 모놀리스로 발전시키고 Spring Data JPA, Querydsl, Spring Security, Spring Batch, Flyway, OpenAPI/Swagger, Testcontainers를 단계적으로 추가할 예정입니다. 인프라 도입 후보는 PostgreSQL, PostGIS, Redis, Kafka, Docker Compose, Nginx, Prometheus, Grafana입니다. GitHub Actions는 기본 Quality Gate에 사용합니다.
+향후 웹에 shadcn/ui, TanStack Query, Zustand, Kakao Maps SDK, Recharts, Sentry, Vitest, React Testing Library, Playwright를 적용할 예정입니다. API는 모듈러 모놀리스로 발전시키고 기능 요구에 따라 Querydsl, Spring Security, Spring Batch와 OpenAPI/Swagger 도입을 검토합니다. GitHub Actions는 Quality Gate에 사용합니다.
 
 ## 모노레포 구조
 
@@ -40,6 +41,7 @@ ParkPredict/
 │   ├── adr/
 │   └── api/
 ├── scripts/                 # 개발 및 검증 스크립트
+├── compose.yaml             # 로컬 PostgreSQL·PostGIS와 Redis
 ├── tests/
 │   └── e2e/
 └── .github/
@@ -53,19 +55,22 @@ ParkPredict/
 - Git
 - Node.js 24 LTS와 pnpm 10.33.4
 - Java 25 JDK. Eclipse Temurin 25 LTS를 사용하고 `JAVA_HOME`을 JDK 경로로 설정합니다.
+- API 실행과 통합 테스트에 사용할 Linux 컨테이너 Docker Engine 및 Docker Compose V2. Windows는 Docker Desktop의 WSL 2 백엔드를 사용합니다.
 
-Gradle은 저장소의 Wrapper를 사용합니다. 현재 앱은 Docker, 데이터베이스 및 외부 API 키 없이 실행할 수 있습니다.
+Gradle은 저장소의 Wrapper를 사용합니다. 웹 시작 화면은 인프라 없이 `pnpm dev:web`으로 실행할 수 있습니다.
 
 ## 로컬 실행
 
-Windows, macOS, Linux에서 저장소 루트를 열고 의존성을 설치한 뒤 두 개발 서버를 함께 시작합니다.
+저장소 루트에서 `pnpm install --frozen-lockfile`로 의존성을 설치합니다. 아래 첫 줄은 `.env`가 없을 때 한 번 실행하고, 파일의 예시 비밀번호는 로컬 개발용 값으로 바꿉니다. macOS·Linux에서는 최초 복사에 `cp -n .env.example .env`를 사용합니다.
 
-```sh
-pnpm install
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+pnpm infra:up
+pnpm infra:check
 pnpm dev
 ```
 
-웹은 `http://localhost:3000`에서 열고, API는 `http://localhost:8080/actuator/health`에서 `{"status":"UP"}` 응답을 확인합니다. 콘솔 로그에는 `[web]`과 `[api]`가 표시됩니다. 한 서버가 종료되면 다른 서버도 함께 종료됩니다. 두 서버를 정지하려면 `Ctrl+C`를 누릅니다.
+웹은 `http://localhost:3000`에서 열고, API는 `http://localhost:8080/actuator/health`에서 전체와 `db`, `redis` 상태가 `UP`인지 확인합니다. 콘솔 로그에는 `[web]`과 `[api]`가 표시됩니다. 한 서버가 종료되면 다른 서버도 함께 종료됩니다. 두 서버를 정지하려면 `Ctrl+C`를 누릅니다. 이후 `pnpm infra:down`으로 개발 컨테이너를 제거해도 데이터 볼륨은 유지됩니다. [로컬 인프라 사용법](docs/engineering/local-infrastructure.md)
 
 개별 서버를 시작할 때는 다음 명령을 사용합니다.
 
@@ -74,7 +79,7 @@ pnpm dev:web
 pnpm dev:api
 ```
 
-API 명령은 `apps/api`에서 Windows의 `gradlew.bat` 또는 macOS·Linux의 `gradlew`를 실행합니다.
+API 명령은 루트 `.env`를 읽고 Spring `local` 프로파일로 `apps/api`의 Gradle Wrapper를 실행합니다.
 
 ## 검증
 
@@ -98,7 +103,7 @@ pnpm typecheck:web
 | `pnpm verify` | 전체 Quality Gate |
 | `pnpm test:harness` | 검증 스크립트 자체 테스트 |
 
-GitHub Actions는 Push와 Pull Request에서 Linux 러너로 `pnpm install --frozen-lockfile`과 `pnpm verify`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
+API 테스트는 Docker Engine으로 독립적인 PostgreSQL·PostGIS와 Redis 컨테이너를 시작합니다. GitHub Actions는 Push와 Pull Request에서 Linux 러너로 `pnpm install --frozen-lockfile`과 `pnpm verify`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
 
 ## AI Harness Engineering
 
@@ -110,4 +115,4 @@ GitHub Spec Kit v1.4.5는 Codex Skills와 PowerShell 스크립트를 사용합�
 
 ## 현재 진행 상태
 
-STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. 주차 기능의 구현은 공공데이터 API의 제공 범위, 갱신 주기, 과거 데이터 수집 가능 여부를 확인한 뒤 진행합니다.
+STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. STEP 3에서 로컬 데이터 인프라, Flyway 초기 마이그레이션과 Testcontainers 통합 테스트를 구성했습니다. 주차 기능의 구현은 공공데이터 API의 제공 범위, 갱신 주기, 과거 데이터 수집 가능 여부를 확인한 뒤 진행합니다.

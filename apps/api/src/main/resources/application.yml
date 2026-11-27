@@ -1,9 +1,36 @@
 spring:
   application:
     name: ParkPredict API
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
+      connection-init-sql: SET TIME ZONE 'UTC'
+      data-source-properties:
+        currentSchema: parkpredict,public
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        default_schema: parkpredict
+        jdbc.time_zone: UTC
+  flyway:
+    default-schema: parkpredict
+    clean-disabled: true
+  data:
+    redis:
+      client-type: lettuce
+      connect-timeout: 3s
+      timeout: 3s
 
 management:
   endpoint:
     health:
+      show-components: never
+      show-details: never
       probes:
         enabled: false

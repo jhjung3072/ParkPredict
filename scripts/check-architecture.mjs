@@ -7,6 +7,7 @@ const repository = fileURLToPath(new URL("../", import.meta.url));
 export const requiredDirectories = ["apps/web/src/app", "apps/api/src/main/java"];
 const instructions = ["AGENTS.md", "apps/web/AGENTS.md", "apps/api/AGENTS.md"];
 const constitution = ".specify/memory/constitution.md";
+const trackedLocalProfile = "apps/api/src/main/resources/application-local.yml";
 const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
   "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md",
@@ -19,11 +20,13 @@ const skillFiles = [...projectSkills, ...specKitSkills.map((name) => `speckit-${
 export const requiredFiles = [
   ...instructions, ...requiredDocs, ...skillFiles, constitution,
   ".editorconfig", ".gitattributes", ".gitignore", ".nvmrc", ".codex/config.toml", ".github/workflows/ci.yml",
-  "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "apps/web/package.json",
+  "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "apps/web/package.json", "compose.yaml", ".env.example",
   "apps/web/next.config.ts", "apps/web/tsconfig.json", "apps/web/eslint.config.mjs",
   "apps/api/build.gradle.kts", "apps/api/settings.gradle.kts", "apps/api/gradlew", "apps/api/gradlew.bat",
   "apps/api/gradle/wrapper/gradle-wrapper.jar", "apps/api/gradle/wrapper/gradle-wrapper.properties",
   "scripts/gradle.mjs", "scripts/verify.mjs", "scripts/check-architecture.mjs", "scripts/harness.test.mjs",
+  "scripts/check-infrastructure.mjs", "scripts/check-infrastructure.sql", trackedLocalProfile,
+  "apps/api/src/main/resources/db/migration/V1__enable_postgis.sql",
   ".specify/integration.json", ".specify/init-options.json", ".specify/workflows/speckit/workflow.yml",
   ".specify/scripts/powershell/markdown_sections.py",
   ...["check-prerequisites", "common", "create-new-feature", "resolve-template", "setup-plan", "setup-tasks"]
@@ -34,6 +37,7 @@ const requiredScripts = {
   "package.json": [
     "dev", "dev:web", "dev:api", "build", "build:web", "build:api", "test:api", "lint:web", "typecheck:web",
     "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "test:harness",
+    "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check",
   ],
   "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck"],
 };
@@ -52,6 +56,7 @@ function* projectEntries(root, directory = "") {
 }
 
 function isPrivateFile(path) {
+  if (path === trackedLocalProfile) return false;
   const name = basename(path).toLowerCase();
   return (name !== ".env.example" && /^\.env(?:\.|$)/.test(name))
     || /^application-(?:local|secret).*\.(?:yml|yaml|properties)$/.test(name)

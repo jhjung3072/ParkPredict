@@ -78,7 +78,9 @@ test("a valid repository structure passes", (t) => {
   writeFileSync(join(directory, "apps/web/.env.local"), "");
   writeFileSync(join(directory, "docs/read(me).md"), "[Guide](engineering/workflow.md)");
   writeFileSync(join(directory, "docs/README.md"), "[Example](read(me).md#details)");
-  assert.deepEqual(checkArchitecture(directory, { trackedFiles: () => ["apps/web/.env.example"] }), []);
+  assert.deepEqual(checkArchitecture(directory, {
+    trackedFiles: () => [".env.example", "apps/api/src/main/resources/application-local.yml"],
+  }), []);
 });
 
 test("a missing required file fails architecture verification", (t) => {
@@ -92,12 +94,15 @@ test("nested Git, nested workspace lockfiles and tracked private files are detec
   mkdirSync(join(directory, "packages/example"), { recursive: true });
   writeFileSync(join(directory, "packages/example/.git"), "gitdir: fixture");
   writeFileSync(join(directory, "packages/example/pnpm-lock.yaml"), "");
-  const trackedFiles = () => ["apps/web/.env.local", "apps/web/.env.example", ".codex/auth.json"];
+  const trackedFiles = () => ["apps/web/.env.local", ".env", ".codex/auth.json",
+    "apps/api/src/main/resources/application-local-secrets.yml"];
 
   assert.deepEqual(checkArchitecture(directory, { trackedFiles }), [
     "Nested Git metadata: packages/example/.git",
     "Nested workspace lockfile: packages/example/pnpm-lock.yaml",
     "Private file tracked by Git: .codex/auth.json",
+    "Private file tracked by Git: .env",
+    "Private file tracked by Git: apps/api/src/main/resources/application-local-secrets.yml",
     "Private file tracked by Git: apps/web/.env.local",
   ]);
 });

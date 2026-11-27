@@ -4,6 +4,7 @@ ParkPredict는 공공데이터를 활용해 주차장 탐색, 요금 확인, 주
 
 - `apps/web`은 Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4를 사용합니다. 웹 의존성은 Node.js 24와 pnpm 10 Workspace로 관리합니다.
 - `apps/api`는 Java 25, Spring Boot 4, Spring MVC, Actuator, Bean Validation, JUnit을 사용합니다. 실행과 빌드에는 Gradle Wrapper를 사용합니다.
+- 로컬 API는 Docker Compose의 PostgreSQL·PostGIS와 Redis에 연결합니다. API 통합 테스트는 Docker Engine에서 Testcontainers를 사용합니다. [로컬 인프라](docs/engineering/local-infrastructure.md)
 
 ## 시작과 탐색
 

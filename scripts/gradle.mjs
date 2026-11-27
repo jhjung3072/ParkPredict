@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
+import { loadEnvFile } from "node:process";
 
 const task = process.argv[2];
 if (process.argv.length !== 3 || !["bootRun", "build", "test"].includes(task)) {
@@ -10,8 +11,26 @@ if (process.argv.length !== 3 || !["bootRun", "build", "test"].includes(task)) {
 const windows = process.platform === "win32";
 const command = windows ? (process.env.ComSpec || "cmd.exe") : "/bin/sh";
 const wrapper = windows ? ["/d", "/c", "gradlew.bat"] : ["./gradlew"];
-// Keep the development JVM in this invocation's process tree.
-const options = task === "bootRun" ? ["--no-daemon"] : [];
+const development = task === "bootRun";
+if (development) {
+  try {
+    loadEnvFile(new URL("../.env", import.meta.url));
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("프로젝트 루트의 .env 파일을 읽을 수 없습니다.");
+      process.exit(1);
+    }
+  }
+  const missing = ["POSTGRES_PASSWORD", "REDIS_PASSWORD"].filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    console.error(`필수 환경변수 ${missing.join(", ")}를 설정하세요. 루트의 .env.example을 참고하세요.`);
+    process.exit(1);
+  }
+  process.env.SPRING_PROFILES_ACTIVE = "local";
+}
+
+// 개발 JVM을 이 명령의 프로세스 트리 안에서 실행한다.
+const options = development ? ["--no-daemon"] : [];
 const gradle = spawn(command, [...wrapper, ...options, task], {
   cwd: new URL("../apps/api/", import.meta.url),
   stdio: "inherit",
@@ -28,5 +47,8 @@ gradle.on("error", (error) => {
   process.exitCode = 1;
 });
 gradle.on("exit", (code, signal) => {
+  if (development && code === 1) {
+    console.error("DB 또는 Redis 연결 오류가 표시되면 pnpm infra:up과 pnpm infra:check를 실행하세요.");
+  }
   process.exitCode = code ?? 128 + constants.signals[signal];
 });
