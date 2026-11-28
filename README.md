@@ -8,7 +8,7 @@
 
 ## 개발 예정 기능
 
-- 지도 기반 주변 주차장 탐색
+- 지도 기반 주변 주차장 탐색 화면
 - 서울 시영주차장 현황 온디맨드 조회 및 최신성 표시
 - 주차 요금 조회 및 예상 비용 계산
 - 거리·예상 요금·운영 여부·현재 현황을 고려한 추천과 비교
@@ -22,7 +22,7 @@
 | API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, JUnit, Testcontainers |
 | 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
 
-웹의 shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual, Vitest, Playwright와 API의 Querydsl·OpenAPI는 적용 예정입니다. GitHub Actions는 Quality Gate에 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
+API는 OpenFeign Querydsl과 springdoc OpenAPI를 사용합니다. 웹의 shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual, Vitest, Playwright는 적용 예정입니다. GitHub Actions는 Quality Gate에 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
 
 Apache Kafka는 주차장 탐색 이벤트 분석을 위해 구현과 통합 검증까지 완료해야 하는 필수 후속 기능입니다. 로컬 수동 Import는 PostgreSQL·PostGIS에서 독립적으로 실행합니다. [개발 로드맵](docs/engineering/roadmap.md)
 
@@ -94,7 +94,11 @@ docker compose up --wait --wait-timeout 180 postgres
 pnpm data:import
 ```
 
-성공하면 `IMPORT_RESULT`에서 `SUCCEEDED`와 신규·갱신·유지 건수를 확인할 수 있습니다. 원천 좌표계가 확인되지 않은 좌표는 공간 검색에서 보류합니다. [Import 검증 절차](specs/001-import-parking-basics/quickstart.md)
+성공하면 `IMPORT_RESULT`에서 `SUCCEEDED`와 신규·갱신·유지 건수를 확인할 수 있습니다. 공식 제공 표준에서 확인한 WGS84 점을 검색에 사용하고, 누락·무효 좌표는 상태로 구분합니다. [Import 검증 절차](specs/001-import-parking-basics/quickstart.md)
+
+### 주차장 검색 API
+
+API 실행 후 `GET /api/v1/parking-lots`에서 기본 목록, `/map`에서 지도 영역, `/nearby`에서 미터 반경, `/{id}`에서 시설 상세를 조회합니다. Swagger UI는 `http://localhost:8080/swagger-ui/index.html`, OpenAPI JSON은 `http://localhost:8080/v3/api-docs`에서 확인합니다. [검색 계약](specs/002-parking-spatial-search/contracts/search.md)
 
 ## 검증
 
@@ -135,3 +139,5 @@ STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이
 STEP 5에서 수동 Import와 온디맨드 현황을 기준으로 요구사항·구조·계약을 개정하고 첫 Import의 구현 계획을 준비했습니다. [MVP 출시 조건](docs/requirements/mvp-scope.md) · [첫 기능 계획](specs/001-import-parking-basics/plan.md)
 
 STEP 6에서는 명시적 전국 기본정보 Import, 영속 데이터 제약, 원자적 게시와 실패 검증을 구현했습니다. [Import와 현황 흐름](docs/architecture/data-ingestion.md)
+
+STEP 7에서는 공식 원천 좌표를 근거로 위치를 게시하고 PostGIS 공간 검색, Querydsl 복합 필터, 목록·상세 및 OpenAPI 계약을 구현했습니다. [공간 검색 기능](specs/002-parking-spatial-search/spec.md)

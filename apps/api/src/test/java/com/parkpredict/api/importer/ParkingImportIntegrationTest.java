@@ -85,6 +85,20 @@ class ParkingImportIntegrationTest {
         var lot = lots.findBySourceCodeAndExternalId(ParkingImportStore.SOURCE, "0001").orElseThrow();
         assertThat(lot.getId()).isEqualTo(id);
         assertThat(lot.getLocation().getSRID()).isEqualTo(4326);
+        assertThat(fetchPages(this::defaultReply).updated()).isZero();
+        assertThat(lotId("0001")).isEqualTo(id);
+    }
+
+    @Test
+    void fillsLegacyRawFieldsForTheSameVersion() throws Exception {
+        fetchPages(dataSource(), this::defaultReply, false);
+        var id = lotId("0001");
+        jdbc.update("UPDATE parkpredict.parking_lot SET source_latitude = NULL, source_longitude = NULL");
+        assertThat(fetchPages(this::defaultReply).updated()).isEqualTo(3);
+        assertThat(lotId("0001")).isEqualTo(id);
+        assertThat(jdbc.queryForObject("SELECT source_latitude FROM parkpredict.parking_lot WHERE id = ?",
+            String.class, id)).isEqualTo("37.5665");
+        assertThat(fetchPages(this::defaultReply).updated()).isZero();
     }
 
     @Test

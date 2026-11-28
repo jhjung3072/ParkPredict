@@ -78,7 +78,7 @@ public class ImportCommand implements ApplicationRunner {
         try (var source = new NationalParkingSourceClient(NationalParkingSourceClient.ENDPOINT, key.strip(),
             Duration.ofSeconds(10), Duration.ofMillis(250), MAPPER)) {
             var normalizer = new ParkingRecordNormalizer(
-                environment.getProperty("PUBLIC_DATA_WGS84_CONFIRMED", Boolean.class, false),
+                environment.getProperty("PUBLIC_DATA_WGS84_CONFIRMED", Boolean.class, true),
                 LocalDate.now(ZoneId.of("Asia/Seoul")));
             result = new ParkingImportService(new ParkingImportStore(database, MAPPER),
                 new ParkingCatalogPublisher(), source, normalizer, MAPPER, 1000).execute();

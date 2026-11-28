@@ -14,6 +14,7 @@
 | 서비스 요구사항과 출시 조건 | [서비스 요구사항](requirements/product-requirements.md), [MVP 범위](requirements/mvp-scope.md) |
 | 기능 제공 순서와 필수 후속 작업 | [개발 로드맵](engineering/roadmap.md) |
 | 첫 기능 설계 | [수동 Import 명세](../specs/001-import-parking-basics/spec.md), [계획](../specs/001-import-parking-basics/plan.md), [작업 목록](../specs/001-import-parking-basics/tasks.md) |
+| 공간 검색과 기본정보 조회 | [검색 명세](../specs/002-parking-spatial-search/spec.md), [REST 계약](../specs/002-parking-spatial-search/contracts/search.md), [검증 절차](../specs/002-parking-spatial-search/quickstart.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |
-| 구조적 결정 검토 | [모노레포](adr/0001-monorepo.md), [모듈러 모놀리스](adr/0002-modular-monolith.md), [AI Harness](adr/0003-ai-harness.md), [데이터 인프라](adr/0004-data-infrastructure.md), [수동 Import·온디맨드 현황](adr/0005-on-demand-parking-data.md) |
+| 구조적 결정 검토 | [모노레포](adr/0001-monorepo.md), [모듈러 모놀리스](adr/0002-modular-monolith.md), [AI Harness](adr/0003-ai-harness.md), [데이터 인프라](adr/0004-data-infrastructure.md), [수동 Import·온디맨드 현황](adr/0005-on-demand-parking-data.md), [공간 검색](adr/0006-postgis-querydsl-search.md) |

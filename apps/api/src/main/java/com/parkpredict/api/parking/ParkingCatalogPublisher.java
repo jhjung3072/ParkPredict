@@ -43,9 +43,19 @@ public final class ParkingCatalogPublisher {
                     WHEN incoming_date IS NOT DISTINCT FROM existing_date AND payload = existing_payload
                         THEN 'UNCHANGED'
                     WHEN incoming_date IS NOT DISTINCT FROM existing_date
-                         AND existing_location_status = 'UNVERIFIED_CRS' AND payload->>'location_status' = 'VALID'
-                         AND payload - ARRAY['location_status','latitude','longitude']
-                             = existing_payload - ARRAY['location_status','latitude','longitude']
+                         AND payload - ARRAY['location_status','latitude','longitude','source_latitude','source_longitude',
+                                             'accessible_parking']
+                             = existing_payload - ARRAY['location_status','latitude','longitude','source_latitude',
+                                                        'source_longitude','accessible_parking']
+                         AND (existing_payload->'source_latitude' IS NULL OR payload->'source_latitude' = existing_payload->'source_latitude')
+                         AND (existing_payload->'source_longitude' IS NULL OR payload->'source_longitude' = existing_payload->'source_longitude')
+                         AND (existing_payload->'accessible_parking' IS NULL OR payload->'accessible_parking' = existing_payload->'accessible_parking')
+                         AND (
+                             (existing_location_status = 'UNVERIFIED_CRS' AND payload->>'location_status' = 'VALID')
+                             OR (payload->'location_status' = existing_payload->'location_status'
+                                 AND payload->'latitude' IS NOT DISTINCT FROM existing_payload->'latitude'
+                                 AND payload->'longitude' IS NOT DISTINCT FROM existing_payload->'longitude')
+                         )
                         THEN 'UPDATE'
                     WHEN incoming_date IS NOT DISTINCT FROM existing_date THEN 'REVIEW'
                     ELSE 'UNCHANGED'
@@ -55,20 +65,23 @@ public final class ParkingCatalogPublisher {
                 INSERT INTO parkpredict.parking_lot AS target (
                     source_code, external_id, name, road_address, lot_address, ownership, lot_type,
                     total_spaces, location, location_status, fee_type, operating_hours, fee_terms,
-                    manager_name, provider_code, provider_name, reference_date
+                    manager_name, provider_code, provider_name, reference_date,
+                    source_latitude, source_longitude, accessible_parking
                 )
                 SELECT ?, candidate.external_id, normalized.name, normalized.road_address, normalized.lot_address,
                        normalized.ownership, normalized.lot_type, normalized.total_spaces,
                        CASE WHEN normalized.location_status = 'VALID'
                             THEN ST_SetSRID(ST_MakePoint(normalized.longitude, normalized.latitude), 4326) END,
                        normalized.location_status, normalized.fee_type, normalized.operating_hours, normalized.fee_terms,
-                       normalized.manager_name, normalized.provider_code, normalized.provider_name, normalized.reference_date
+                       normalized.manager_name, normalized.provider_code, normalized.provider_name, normalized.reference_date,
+                       normalized.source_latitude, normalized.source_longitude, normalized.accessible_parking
                 FROM classified candidate
                 CROSS JOIN LATERAL jsonb_to_record(candidate.payload) AS normalized (
                     name text, road_address text, lot_address text, ownership text, lot_type text,
                     total_spaces integer, longitude double precision, latitude double precision,
                     location_status text, fee_type text, operating_hours jsonb, fee_terms jsonb,
-                    manager_name text, provider_code text, provider_name text, reference_date date
+                    manager_name text, provider_code text, provider_name text, reference_date date,
+                    source_latitude text, source_longitude text, accessible_parking boolean
                 )
                 WHERE candidate.action IN ('INSERT', 'UPDATE')
                 ON CONFLICT (source_code, external_id) DO UPDATE SET
@@ -78,6 +91,8 @@ public final class ParkingCatalogPublisher {
                     operating_hours = EXCLUDED.operating_hours, fee_terms = EXCLUDED.fee_terms,
                     manager_name = EXCLUDED.manager_name, provider_code = EXCLUDED.provider_code,
                     provider_name = EXCLUDED.provider_name, reference_date = EXCLUDED.reference_date,
+                    source_latitude = EXCLUDED.source_latitude, source_longitude = EXCLUDED.source_longitude,
+                    accessible_parking = EXCLUDED.accessible_parking,
                     updated_at = CURRENT_TIMESTAMP
                 RETURNING 1
             )

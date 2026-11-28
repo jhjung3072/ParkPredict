@@ -7,11 +7,11 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 | 구분 | 현재 저장소에 적용 | 기능 단계에서 적용 예정 |
 | --- | --- | --- |
 | 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, ESLint | shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual |
-| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2 | Querydsl 복합 검색, OpenAPI 계약 게시와 TypeScript 타입 생성, Spring Kafka 이벤트 분석 |
+| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI | TypeScript API 타입 생성, Spring Kafka 이벤트 분석 |
 | 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | Kafka KRaft 로컬 구성과 Testcontainers 통합 검증 |
 | 테스트·개발 | JUnit, Testcontainers, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | Vitest, Playwright |
 
-현재 동작은 웹 시작 화면, API 상태 확인과 전국 기본정보 수동 Import입니다. 검색·요금·추천과 서울 현황은 목표 설계입니다. [로컬 인프라](../engineering/local-infrastructure.md) · [수동 Import](data-ingestion.md)
+현재 웹 시작 화면, API 상태 확인, 전국 기본정보 수동 Import와 공간 검색·시설 상세 API를 제공합니다. 요금 계산·추천과 서울 현황은 목표 설계입니다. [로컬 인프라](../engineering/local-infrastructure.md) · [수동 Import](data-ingestion.md) · [API 계약](../api/overview.md)
 
 ## 운영과 데이터 흐름
 

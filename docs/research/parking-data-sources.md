@@ -22,12 +22,22 @@
 | 용도 | 포털 Open API 탭 응답 이름 | 표시 형식 또는 정의 |
 | --- | --- | --- |
 | 주차장 식별·분류 | `prkplceNo`, `prkplceNm`, `prkplceSe`, `prkplceType`, `prkcmprt`, `feedingSe`, `enforceSe` | 관리번호·명칭·공영/민영·노상/노외 등·구획 수·급지·부제. 번호는 문자열로 보존 |
-| 주소·좌표 | `rdnmadr`, `lnmadr`, `latitude`, `longitude` | 도로명·지번과 문자열로 제공된 십진 위경도. 공식 명세에 원천 CRS 명시가 없어 Geometry 저장은 보류 |
+| 주소·좌표 | `rdnmadr`, `lnmadr`, `latitude`, `longitude` | 도로명·지번과 문자열로 제공된 십진 위경도. 공공데이터 제공 표준 20차 전문에서 WGS84 확인 |
 | 운영 | `operDay`, `weekdayOperOpenHhmm`, `weekdayOperColseHhmm`, `satOperOperOpenHhmm`, `satOperCloseHhmm`, `holidayOperOpenHhmm`, `holidayCloseOpenHhmm` | 요일과 평일·토요일·공휴일 시작/종료. 미리보기 `HH:mm`, 별도 일요일 필드 미확인 |
 | 요금 | `parkingchrgeInfo`, `basicTime`, `basicCharge`, `addUnitTime`, `addUnitCharge`, `dayCmmtktAdjTime`, `dayCmmtkt`, `monthCmmtkt`, `metpay`, `spcmnt` | 유·무료 등, 분·원, 1일 주차권 및 적용 시간, 월 정기권, 결제·특기사항. 할인·야간·일 상한을 나타내는 독립 필드 미확인 |
 | 출처·기타 | `institutionNm`, `phoneNumber`, `pwdbsPpkZoneYn`, `referenceDate`, `insttCode`, `insttNm` | 관리기관, 연락처, 장애인구역 여부, 기준일, 제공기관 코드·이름. 포털 표의 제공기관 항목은 `instt_code`, `instt_nm` |
 
 승인 응답의 주차면·요금·좌표는 숫자 형식 문자열, 날짜는 `YYYY-MM-DD`, 시간은 `HH:mm`이었으며 선택 값의 빈 문자열을 확인했습니다. 인코딩한 키를 한 번만 쿼리에 넣어 성공했습니다. HTTP 200에서도 본문 코드를 검사합니다. STEP 4의 인증 실패와 합성 테스트의 쿼터·기타 실패는 별도 근거입니다. 포털 제공 자료는 무료이며 제공기관별 조건과 포털 정책을 확인하고 출처·기준일을 보존합니다. 하나의 공통 보존기간이나 모든 개별 자료의 재배포 조건은 확인되지 않았습니다. [표준데이터 Open API·파일 탭](https://www.data.go.kr/data/15012896/standard.do) · [포털 정책](https://www.data.go.kr/ugs/selectPortalPolicyView.do)
+
+### 원천 좌표계 확인
+
+행정안전부의 공공데이터 품질 제고 페이지는 2026년 9월 기준 제공 표준 300종과 20차 개정 공지를 연결합니다. 공공데이터포털의 2025-11-17 제20차 개정 공지에 첨부된 전문 HWPX를 ZIP으로 열어 `Contents/section0.xml`의 첫 표준인 주차장정보를 확인했습니다. 상세 항목 29 위도와 30 경도는 주출입구의 WGS84 십진 좌표이며 위도는 정수부 2자리, 경도는 3자리 형식으로 표기합니다. 소수점 이하 6~10자리를 허용하며 둘 다 선택 항목입니다. 국토교통부 소관으로 지자체가 제공하는 공영·민영 노상·노외·부설주차장을 대상으로 하고 거주지우선주차구역은 제외합니다. 이 범위는 데이터셋 15012896의 설명과 일치합니다. 개별 값의 품질은 별도로 판단합니다. [행정안전부](https://www.mois.go.kr/frt/sub/a06/b02/openData_3/screen.do) · [개정 공지](https://www.data.go.kr/bbs/ntc/selectNotice.do?originId=NOTICE_0000000004399) · [공식 전문 HWPX](https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003528773&fileDetailSn=1) · [데이터셋](https://www.data.go.kr/data/15012896/standard.do)
+
+복구 후 서울·부산·제주의 공개시설을 표본 확인했습니다.
+
+- **서울 세종로**는 원천의 세종로 80-1(지하) 지번과 서울시설공단의 세종대로 지하189 도로명이 같은 이름의 지하 주차장을 가리킵니다. 서로 다른 주소 체계이며 공식 출입구 좌표는 확인되지 않았습니다. [서울시설공단](https://www.sisul.or.kr/open_content/parking/bbs/bbsMsgDetail.do?bcd=parking&msg_seq=20&pgno=4)
+- **부산 광안리해수욕장 공영주차장**은 수영구 자료의 광안동 198-3 지번과 원천이 일치합니다. 도로명 남천바다로33번길 75도 공공기관 안내에서 확인했습니다. [수영구 주차장 현황](https://www.suyeong.go.kr/down/part/sta/2018/2018_24.pdf) · [공공기관 위치 안내](https://central.childcare.go.kr/ccef/areaevent/AreaEventSl.jsp?AREAEVENTSEQ=9075&flag=Sl)
+- **제주 성산일출봉 주차장**은 원천 일출로 284-6에 있으며 비짓제주의 관광지 대표점(일출로 284-12)과 약 113m 차이가 납니다. 주차장과 관광지 대표점의 차이를 기록하고, 원천 주차장 위치를 수정하지 않았습니다. [제주 공식 관광 안내](https://www.visitjeju.net/kr/detail/view?contentsid=cont_000000000500349)
 
 ## B. 한국교통안전공단_주차정보 제공 API
 
@@ -77,7 +87,7 @@ STEP 5에서는 수동 Import에 사용할 키 이름을 `PUBLIC_DATA_SERVICE_KE
 
 | 신청 대상 | 사용자 절차·승인 | 제안 환경변수와 발급 후 검증 |
 | --- | --- | --- |
-| [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do) | 포털 로그인 → Open API 탭 → 활용신청 → 목적·서비스 정보 제출 → 마이페이지에서 일반 인증키 확인. 개발·운영 자동 승인 표기, 개발계정 10,000 표시. 운영 증량은 활용사례 등록 후 신청 | `PUBLIC_DATA_SERVICE_KEY`. 최초 게시 검증 완료. 제공기관 CRS 및 정렬·스냅샷 보장은 추가 확인 |
+| [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do) | 포털 로그인 → Open API 탭 → 활용신청 → 목적·서비스 정보 제출 → 마이페이지에서 일반 인증키 확인. 개발·운영 자동 승인 표기, 개발계정 10,000 표시. 운영 증량은 활용사례 등록 후 신청 | `PUBLIC_DATA_SERVICE_KEY`. 최초 게시·WGS84 근거와 현재 데이터의 위치 보강 검증 완료. 정렬·스냅샷 보장은 추가 확인 |
 | [한국교통안전공단_주차정보 제공 API](https://www.data.go.kr/data/15099883/openapi.do) | 같은 포털에서 이 API에 별도 활용신청. 개발·운영 자동 승인 표기 | 동일 이름은 두 서비스에 승인된 포털 키 사용 전제. 서울과 타지역에서 세 목록의 실제 행수·필드·관리번호·시각·한도 검증 |
 | [서울 열린데이터광장 일반 인증키](https://data.seoul.go.kr/together/mypage/actkeyMain.do) | 서울시 계정 로그인 → 나의화면 → 인증키 신청 → 일반 인증키 신청 및 확인. 대량 사용과 기간 조건은 계정·운영기관 확인 | `SEOUL_OPEN_DATA_API_KEY`. 공식 보안 전송 주소, 호출 한도, 전체 122행 수준 페이지, 유효 고유 코드·연계·시각·신선도 확인 |
 

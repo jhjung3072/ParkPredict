@@ -110,6 +110,34 @@ class NationalParkingSourceTest {
             """)).payload()).containsEntry("location_status", "INVALID").doesNotContainKey("reference_date");
     }
 
+    @Test
+    void preservesSourceCoordinateTextAndAcceptsValidIslandPoints() {
+        var normalizer = new ParkingRecordNormalizer(true, LocalDate.of(2026, 11, 28));
+        var island = normalizer.normalize(JSON.readTree("""
+            {"prkplceNo":"island","prkplceNm":"검증 시설","latitude":"33.1176000","longitude":"126.2682000",
+             "pwdbsPpkZoneYn":"Y"}
+            """)).payload();
+        assertThat(island).containsEntry("source_latitude", "33.1176000")
+            .containsEntry("source_longitude", "126.2682000").containsEntry("location_status", "VALID")
+            .containsEntry("accessible_parking", true);
+        var dokdo = normalizer.normalize(JSON.readTree("""
+            {"prkplceNo":"east","prkplceNm":"검증 시설","latitude":"37.24166","longitude":"131.86452"}
+            """)).payload();
+        assertThat(dokdo).containsEntry("location_status", "VALID");
+
+        for (var coordinate : new String[]{"NaN", "Infinity", "0", "50", "126.2682"}) {
+            var invalid = normalizer.normalize(JSON.readTree("""
+                {"prkplceNo":"bad","prkplceNm":"검증 시설","latitude":"%s","longitude":"126.2682"}
+                """.formatted(coordinate))).payload();
+            assertThat(invalid).containsEntry("source_latitude", coordinate).containsEntry("location_status", "INVALID")
+                .doesNotContainKey("latitude");
+        }
+        assertThat(normalizer.normalize(JSON.readTree("""
+            {"prkplceNo":"missing","prkplceNm":"검증 시설","latitude":"","longitude":null}
+            """)).payload()).containsEntry("source_latitude", "").containsEntry("location_status", "MISSING")
+            .doesNotContainKey("source_longitude");
+    }
+
     private static void assertFailure(int status, String body, String reason, int expectedAttempts) throws Exception {
         var attempts = new AtomicInteger();
         try (var server = new SourceServer(http -> {

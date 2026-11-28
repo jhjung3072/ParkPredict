@@ -2,6 +2,7 @@ package com.parkpredict.api.importer;
 
 import tools.jackson.databind.JsonNode;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -35,6 +36,7 @@ final class ParkingRecordNormalizer {
         put(result, "lot_type", lookup(row, "prkplceType", Map.of(
             "노상", "ON_STREET", "노외", "OFF_STREET", "부설", "ATTACHED")));
         put(result, "total_spaces", integer(row, "prkcmprt"));
+        put(result, "accessible_parking", lookup(row, "pwdbsPpkZoneYn", Map.of("Y", true, "N", false)));
         put(result, "fee_type", lookup(row, "parkingchrgeInfo", Map.of("무료", "FREE", "유료", "PAID", "혼합", "MIXED")));
         put(result, "manager_name", text(row, "institutionNm"));
         put(result, "provider_code", text(row, "insttCode"));
@@ -70,14 +72,19 @@ final class ParkingRecordNormalizer {
     }
 
     private void addLocation(Map<String, Object> result, JsonNode row) {
-        var lat = scalar(row, "latitude");
-        var lon = scalar(row, "longitude");
+        var latitudeField = row.path("latitude");
+        var longitudeField = row.path("longitude");
+        var lat = sourceCoordinate(latitudeField);
+        var lon = sourceCoordinate(longitudeField);
+        put(result, "source_latitude", lat);
+        put(result, "source_longitude", lon);
         var latitude = decimal(lat);
         var longitude = decimal(lon);
         String status;
-        if ((lat != null && !inside(latitude, 32, 40)) || (lon != null && !inside(longitude, 123, 133))) {
+        if ((!missingCoordinate(latitudeField) && !inside(latitude, 32, 40))
+            || (!missingCoordinate(longitudeField) && !inside(longitude, 123, 133))) {
             status = "INVALID";
-        } else if (lat == null || lon == null) {
+        } else if (latitude == null || longitude == null) {
             status = "MISSING";
         } else if (!confirmedWgs84) {
             status = "UNVERIFIED_CRS";
@@ -110,9 +117,9 @@ final class ParkingRecordNormalizer {
     }
 
     private static Double decimal(String value) {
-        if (value == null) return null;
+        if (value == null || value.isBlank()) return null;
         try {
-            return Double.valueOf(value);
+            return new BigDecimal(value.strip()).doubleValue();
         } catch (NumberFormatException ignored) {
             return null;
         }
@@ -129,9 +136,19 @@ final class ParkingRecordNormalizer {
         }
     }
 
-    private static String lookup(JsonNode row, String key, Map<String, String> allowed) {
+    private static <T> T lookup(JsonNode row, String key, Map<String, T> allowed) {
         var value = text(row, key);
         return value == null ? null : allowed.get(value);
+    }
+
+    private static boolean missingCoordinate(JsonNode field) {
+        return field.isMissingNode() || field.isNull() || (field.isString() && field.asString().isBlank());
+    }
+
+    private static String sourceCoordinate(JsonNode field) {
+        if (!field.isString() && !field.isNumber()) return null;
+        var value = field.asString();
+        return value.indexOf(0) < 0 ? value : null;
     }
 
     private static String scalar(JsonNode row, String key) {

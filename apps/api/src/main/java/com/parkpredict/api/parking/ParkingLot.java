@@ -26,6 +26,7 @@ public class ParkingLot {
     private String ownership;
     private String lotType;
     private Integer totalSpaces;
+    private Boolean accessibleParking;
     @Column(columnDefinition = "geometry(Point,4326)")
     private Point location;
     private String locationStatus;
@@ -53,5 +54,12 @@ public class ParkingLot {
 
     public Point getLocation() {
         return location;
+    }
+
+    ParkingSearchResult.Detail toDetail() {
+        return new ParkingSearchResult.Detail(id, name, roadAddress, lotAddress, ownership, lotType, totalSpaces, feeType,
+            accessibleParking, locationStatus, location == null ? null : location.getX(),
+            location == null ? null : location.getY(), sourceCode, referenceDate, managerName, providerName,
+            operatingHours, feeTerms);
     }
 }
