@@ -20,7 +20,7 @@ export function SearchForm({ criteria, onApply }: { criteria: Criteria; onApply:
     const mode = params.get("searchBy");
     if (search) params.set(mode === "address" ? "address" : "name", search);
     if (search && params.has("secondary")) params.set(mode === "address" ? "name" : "address", params.get("secondary") ?? "");
-    onApply(parseCriteria(params));
+    onApply({ ...parseCriteria(params), ...(criteria.spatial ? { spatial: criteria.spatial } : {}) });
     event.currentTarget.querySelector("details")?.removeAttribute("open");
   }
   return <form className="search-form" onSubmit={submit} aria-label="주차장 검색">
@@ -53,11 +53,13 @@ export function SearchForm({ criteria, onApply }: { criteria: Criteria; onApply:
           <Button type="submit" variant="solid">필터 적용</Button>
         </div>
       </details>
-      <label className="select-shell sort-control"><ArrowDownUp aria-hidden="true" size={14} /><span className="sr-only">정렬</span>
+      {criteria.spatial?.mode === "radius" ? <span className="select-shell sort-control distance-sort">
+        <ArrowDownUp size={14} aria-hidden="true" />직선거리순</span>
+        : <label className="select-shell sort-control"><ArrowDownUp aria-hidden="true" size={14} /><span className="sr-only">정렬</span>
         <select name="sort" defaultValue={criteria.sort ?? "id"} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
           <option value="id">기본 정렬</option><option value="name">이름순</option><option value="spaces">주차면순</option>
         </select><ChevronDown aria-hidden="true" size={13} />
-      </label>
+      </label>}
       <Button size="icon" variant="ghost" aria-label="검색 초기화" onClick={() => onApply({})} disabled={!dirty}><RotateCcw size={15} /></Button>
     </div>
     {active > 0 ? <div className="filter-chips" aria-label="적용된 검색 조건">

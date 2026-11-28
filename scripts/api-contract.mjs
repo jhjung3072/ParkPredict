@@ -10,7 +10,7 @@ const types = new URL("../apps/web/src/shared/api/generated/parking.ts", import.
 const cli = new URL("../bin/cli.js", pathToFileURL(require.resolve("openapi-typescript")));
 const web = fileURLToPath(new URL("../apps/web/", import.meta.url));
 const mode = process.argv[2];
-const paths = ["/api/v1/parking-lots", "/api/v1/parking-lots/map", "/api/v1/parking-lots/nearby", "/api/v1/parking-lots/{id}"];
+const paths = ["/api/v1/parking-lots", "/api/v1/parking-lots/map", "/api/v1/parking-lots/nearby", "/api/v1/parking-lots/{id}", "/api/v1/places/search"];
 
 function ordered(value) {
   if (Array.isArray(value)) return value.map(ordered);

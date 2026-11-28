@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/v1/parking-lots/[[...segments]]/route";
+import { GET as places } from "@/app/api/v1/places/search/route";
 
 const path = "/api/v1/parking-lots";
 
@@ -21,6 +22,20 @@ async function upstream(behavior: RequestListener) {
   };
 }
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+it("장소 검색은 고정 Spring 경로만 사용하고 브라우저 인증 헤더를 전달하지 않는다", async () => {
+  const close = await upstream((request, response) => {
+    response.writeHead(429, { "Content-Type": "application/problem+json", "Cache-Control": "no-store" });
+    response.end(JSON.stringify({ path: request.url, hasAuthorization: Boolean(request.headers.authorization) }));
+  });
+  try {
+    const result = await places(new NextRequest("http://localhost/api/v1/places/search?query=a%2Bb",
+      { headers: { Authorization: "fixture-only" } }));
+    expect(result.status).toBe(429);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual({ path: "/api/v1/places/search?query=a%2Bb", hasAuthorization: false });
+  } finally { await close(); }
+});
 
 it("허용 쿼리와 409 상태·본문·응답 헤더를 보존한다", async () => {
   const close = await upstream((request, response) => {

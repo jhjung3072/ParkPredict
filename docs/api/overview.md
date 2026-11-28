@@ -9,6 +9,7 @@
 | `GET /api/v1/parking-lots` | 기본 `mode=list`. `mode=bbox`는 `west,south,east,north`, 선택 목적지 좌표. `mode=radius`는 `longitude,latitude,radiusM` 또는 `radiusMeters`. 세 모드에 공통 필터와 정렬 적용 | 시설 요약 `items`, 선택 거리 `distanceM`, 목록·반경 `nextCursor`, 지도 `truncated` |
 | `GET /api/v1/parking-lots/map`, `GET /api/v1/parking-lots/nearby` | 각각 고정 `bbox`, `radius` 요청 | 동일 모드의 목록과 같은 응답 |
 | `GET /api/v1/parking-lots/{id}` | 내부 UUID | 시설, 주소, 좌표, 용량과 출처·기준일, 공개 운영·요금 필드 및 확인 상태. 현황 호출 없음 |
+| `GET /api/v1/places/search` | `query` 1~100자, `page` 1~3, `limit` 1~15 | 카카오 장소 `items`와 `hasNext`. WGS84 경도·위도와 표시명, 지번·도로명 주소 |
 | `POST /api/v1/parking-lots/{id}/fee-estimates` | `arrivalAt,durationMinutes` | `status,amountWon,basis,reason,arrivalAt,exitAt`. 미제공·확인 필요에도 금액 없이 상태 반환 |
 | `POST /api/v1/parking-availability/lookup` | 명시적인 사용자 동작, 유한한 내부 ID 배열 `parkingLotIds` | ID별 `status,totalSpaces,occupiedSpaces,availableSpaces,availabilityKind,sourceUpdatedAt,observedAt,receivedAt,cachedAt,freshUntil,expiresAt,reason`. `observedAt`은 확인된 센서 시각이 없으면 null |
 | `POST /api/v1/parking-recommendations` | 목적지 좌표·반경·도착·체류·조건, `mode,weights,includeAvailability=false` | 모드·사용 평가 기준별 그룹, 상위 후보의 `lot,distanceM,fee,availability,score,reasons`. 현황 선택 실패 시 부분 상태와 기본 추천 반환 |
@@ -33,7 +34,8 @@
 | 404 | 단일 ID가 현재 기본정보에 없음. 묶음 요청에서 일부만 없으면 항목별 사유를 반환 |
 | 409 | 이전 기본정보 판본을 가리키는 커서. 새 조회 필요 |
 | 422 | 중요한 범위를 조정해야 처리 가능한 요청 |
-| 429 | ParkPredict 자체 요청 한도. 정해진 경우 `Retry-After` 포함 |
+| 429 | 장소 제공자 쿼터 또는 후속 ParkPredict 자체 요청 한도. 정해진 경우 `Retry-After` 포함 |
+| 502 | 장소 제공자 인증 또는 응답 형식 오류 |
 | 503 | PostgreSQL 조회처럼 요청의 필수 기반이 불가. 현황 원천 장애는 일반 검색·추천 전체의 503 사유로 사용하지 않음 |
 
 공통 오류는 `application/problem+json` 기준으로 `type,title,status,detail,instance,code,requestId,fieldErrors`를 사용합니다. `fieldErrors`에는 필드명과 오류 코드만 넣고 원문 값·전체 원천 URL·스택·키를 제외합니다. 정상 응답의 현황 상태는 오류 객체와 별개입니다. [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
@@ -41,3 +43,5 @@
 Spring Boot 4.2.0에서 springdoc-openapi 3.2.1로 `/v3/api-docs`와 `/swagger-ui/index.html`을 제공합니다. 이후 웹 소비자는 이 계약에서 TypeScript 타입을 생성할 수 있습니다. [springdoc 호환성 표](https://springdoc.org/) · [openapi-typescript](https://openapi-ts.dev/introduction)
 
 웹의 [공개 스냅샷](parking-openapi.json)과 생성 타입은 Git에서 관리합니다. 실행 중인 API에서 `pnpm api:schema`로 갱신하고 `pnpm api:types`로 타입을 생성합니다. `pnpm api:types:check`는 오프라인 일치 검사, `pnpm api:schema:check`는 실행 중인 API와 비교합니다. 웹의 Same-Origin Route Handler가 승인된 검색·상세 경로를 사용합니다.
+
+장소 검색은 성공과 오류 모두 `Cache-Control: no-store`를 반환합니다. 주차장 기본 목록·상세와 장소 제공자 장애 결과의 처리는 독립적입니다. [장소 검색 오류 계약](../../specs/004-interactive-parking-map/contracts/map-and-places.md)

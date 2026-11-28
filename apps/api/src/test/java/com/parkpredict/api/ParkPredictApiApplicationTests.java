@@ -28,7 +28,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "KAKAO_REST_API_KEY=")
 @ActiveProfiles("test")
 @Testcontainers
 class ParkPredictApiApplicationTests {
@@ -63,6 +63,27 @@ class ParkPredictApiApplicationTests {
     @Test
     void contextLoads() {
         assertThat(context.getBeansOfType(ImportCommand.class)).isEmpty();
+    }
+
+    @Test
+    void placeContractValidatesBeforeProviderAndReturnsSanitizedProblems() throws Exception {
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        var origin = "http://127.0.0.1:" + port;
+        var invalid = client.send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/places/search?query=a&query=b")).build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertThat(invalid.statusCode()).isEqualTo(400);
+        assertThat(invalid.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+        assertThat((String) JsonPath.read(invalid.body(), "$.fieldErrors[0].code")).isEqualTo("REPEATED_PARAMETER");
+        var missing = client.send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/places/search?query=Seoul")).build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertThat(missing.statusCode()).isEqualTo(503);
+        assertThat((String) JsonPath.read(missing.body(), "$.code")).isEqualTo("PLACE_UNCONFIGURED");
+        assertThat(missing.body()).doesNotContain("Seoul", "Authorization");
+        var contract = client.send(HttpRequest.newBuilder(URI.create(origin + "/v3/api-docs")).build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertThat((String) JsonPath.read(contract.body(),
+            "$.paths['/api/v1/places/search'].get.responses['200'].content['application/json'].schema['$ref']"))
+            .isEqualTo("#/components/schemas/PlaceSearchResult");
     }
 
     @Test

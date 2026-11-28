@@ -5,9 +5,11 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Activity, ChevronRight, CircleAlert, Database, List, Map as MapIcon, MapPin, PanelLeftClose, PanelLeftOpen,
   PanelRightClose, PanelRightOpen, SearchX, SquareParking, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
-import { criteriaSearch, parseCriteria, type Criteria } from "@/entities/parking-lot/search";
+import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria } from "@/entities/parking-lot/search";
+import type { Place } from "@/features/destination-search/places-api";
 import { SearchForm } from "@/features/parking-search/search-form";
 import { useWorkspace } from "@/features/parking-selection/store";
 import { ThemeSwitch } from "@/features/theme-switch/theme-switch";
@@ -15,9 +17,13 @@ import { useWideScreen } from "@/shared/hooks/use-wide-screen";
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tooltip";
 import { DetailContent } from "./parking-detail";
-import { ListSkeleton, MoreResults, ParkingList } from "./parking-list";
-import { MapShell } from "./map-shell";
+import { ListSkeleton, MoreResults, ParkingList, virtualThreshold, type ParkingListHandle } from "./parking-list";
+import type { CameraTarget } from "./map-view";
 import { ResizeHandle } from "./resize-handle";
+
+const MapShell = dynamic(() => import("./map-shell").then((module) => module.MapShell), {
+  ssr: false, loading: () => <section className="map-shell map-chunk" aria-label="지도 작업 영역" role="status">지도 도구를 불러오는 중</section>,
+});
 
 export function Workspace() {
   const params = useSearchParams();
@@ -32,13 +38,24 @@ export function Workspace() {
   const toggle = useWorkspace((state) => state.toggle);
   const mobileView = useWorkspace((state) => state.mobileView);
   const setMobileView = useWorkspace((state) => state.setMobileView);
+  const full = useWorkspace((state) => state.fullMap);
+  const setFull = useWorkspace((state) => state.setFullMap);
+  const sheetOpen = useWorkspace((state) => state.sheetOpen);
+  const setSheetOpen = useWorkspace((state) => state.setSheetOpen);
   const grid = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const swipe = useRef<{ pointer: number; y: number } | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const resultList = useRef<ParkingListHandle>(null);
+  const [camera, setCamera] = useState<(CameraTarget & { scope: string }) | null>(null);
+  const [destination, setDestination] = useState<Place>();
+  const [mapFilters, setMapFilters] = useState(false);
   const list = useInfiniteQuery(listOptions(criteria));
-  const rows = Array.from(new Map(list.data?.pages.flatMap((page) =>
-    page.items.map((item) => [item.id, item] as const))).values());
-  const chosen = scope === selected?.scope ? selected.id : null;
-  const active = wide && rightOpen ? chosen ?? rows[0]?.id ?? null : !wide ? chosen : null;
+  const rows = useMemo(() => Array.from(new Map(list.data?.pages.flatMap((page) =>
+    page.items.map((item) => [item.id, item] as const))).values()), [list.data]);
+  const chosen = scope === selected?.scope && rows.some((row) => row.id === selected.id) ? selected.id : null;
+  const showSheet = !wide && sheetOpen && chosen !== null;
+  const active = wide && rightOpen ? chosen ?? rows[0]?.id ?? null : showSheet ? chosen : null;
   const detail = useQuery(detailOptions(active));
   const stale = list.error instanceof ParkingRequestError && list.error.status === 409;
   const status = list.isPending ? "기본정보 조회 중" : list.isError && !rows.length ? "기본정보 조회 실패" : "기본정보 조회 가능";
@@ -49,35 +66,64 @@ export function Workspace() {
       if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey || event.isComposing
         || (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable], [role='dialog']"))) return;
       event.preventDefault();
-      const input = document.getElementById("parking-search");
-      if (wide && input && !input.getClientRects().length) toggle("left");
+      if (wide && !leftOpen) toggle("left");
+      setFull(false);
       setMobileView("list");
       requestAnimationFrame(() => document.getElementById("parking-search")?.focus());
     }
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
-  }, [toggle, setMobileView, wide]);
+  }, [leftOpen, toggle, setFull, setMobileView, wide]);
 
-  function apply(next: Criteria) {
+  function apply(next: Criteria, focusSearch = true) {
     const search = criteriaSearch(next);
     if (search === scope && search === params.toString()) return;
     select(null);
+    setCamera(null);
     window.history.pushState(null, "", search ? `?${search}` : window.location.pathname);
-    grid.current?.querySelector(".results-scroll")?.scrollTo({ top: 0 });
-    requestAnimationFrame(() => document.getElementById("parking-search")?.focus({ preventScroll: true }));
+    scroll.current?.scrollTo({ top: 0 });
+    if (focusSearch) requestAnimationFrame(() => document.getElementById("parking-search")?.focus({ preventScroll: true }));
   }
 
   function choose(id: string, source: HTMLButtonElement) {
     trigger.current = source;
     select({ id, scope });
+    setSheetOpen(!wide);
+    const row = rows.find((lot) => lot.id === id);
+    const point = row && lotPoint(row);
+    setCamera(point ? { point, scope } : null);
+  }
+
+  function chooseMarker(id: string) {
+    if (!rows.some((row) => row.id === id)) return;
+    const activeElement = document.activeElement;
+    trigger.current = activeElement instanceof HTMLElement && activeElement.closest("#map-panel") ? activeElement : null;
+    setFull(false);
+    setCamera(null);
+    select({ id, scope });
+    setSheetOpen(!wide);
+    requestAnimationFrame(() => resultList.current?.scrollToId(id));
+  }
+
+  function chooseDestination(place: Place) {
+    setDestination(place);
+    const { longitude, latitude } = place;
+    apply({ ...criteria, spatial: { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 } }, false);
+  }
+
+  function chooseBounds(bounds: Bounds) {
+    apply({ ...criteria, spatial: { mode: "bbox", ...bounds } }, false);
   }
 
   function resetPages() {
     select(null);
     void queryClient.resetQueries({ queryKey: parkingKeys.list(criteria), exact: true });
-    grid.current?.querySelector(".results-scroll")?.scrollTo({ top: 0 });
+    scroll.current?.scrollTo({ top: 0 });
   }
 
+  const radius = criteria.spatial?.mode === "radius" ? criteria.spatial : undefined;
+  const destinationName = radius && radius.latitude === destination?.latitude
+    && radius.longitude === destination.longitude ? destination.name : undefined;
   const detailView = active && detail.isPending ? <div className="detail-feedback" role="status">
     <div className="skeleton skeleton-line" /><div className="skeleton skeleton-caption" /><p>상세 정보를 불러오는 중</p>
   </div> : active && detail.isError ? <Feedback icon={<CircleAlert />} title="상세 조회 실패"
@@ -112,7 +158,8 @@ export function Workspace() {
         <Button variant="ghost" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><MapIcon size={16} />지도 영역</Button>
       </nav>
 
-      <div ref={grid} className="workspace-grid" data-left={leftOpen} data-right={rightOpen} data-mobile={mobileView}>
+      <div ref={grid} className="workspace-grid" data-left={leftOpen} data-right={rightOpen} data-mobile={mobileView}
+        data-full={full} data-map-filters={mapFilters} data-sheet-open={showSheet}>
         <section className="side-panel search-panel" id="left-panel" data-panel="left" aria-labelledby="left-title">
           <header className="panel-heading"><div><List size={17} /><h2 id="left-title">검색 및 목록</h2></div>
             <Tip label={leftOpen ? "검색 패널 접기" : "검색 패널 펼치기"}>
@@ -125,8 +172,10 @@ export function Workspace() {
           <div className="panel-inner search-inner" id="search-content">
             <SearchForm key={scope} criteria={criteria} onApply={apply} />
             <div className="list-strip"><span>검색 결과</span><span role="status">{list.isPending ? "조회 중" : `${rows.length}개 불러옴`}</span></div>
-            <div className="results-scroll" aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
-              {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList rows={rows} selected={chosen ?? active} onSelect={choose} />
+            <div ref={scroll} className="results-scroll" data-virtual={rows.length >= virtualThreshold}
+              aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
+              {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList ref={resultList} scroll={scroll}
+                rows={rows} selected={chosen ?? active} onSelect={choose} />
                 : list.isError ? <Feedback icon={<CircleAlert />} title="목록 조회 실패" description={errorMessage(list.error)}
                   action={<Button onClick={() => void list.refetch()}>다시 시도</Button>} error />
                 : <Feedback icon={<SearchX />} title="조건에 맞는 주차장이 없습니다" description="검색어나 필터를 조정해 보세요."
@@ -141,7 +190,14 @@ export function Workspace() {
           </div>
         </section>
         {leftOpen ? <ResizeHandle side="left" grid={grid} /> : <span className="panel-gap" aria-hidden="true" />}
-        <MapShell />
+        <MapShell rows={rows} selected={chosen} spatial={criteria.spatial} camera={camera?.scope === scope ? camera : null}
+          destinationName={destinationName} full={full} filtersOpen={mapFilters} truncated={list.data?.pages.some((page) => page.truncated) ?? false}
+          pending={list.isPending} failed={list.isError && rows.length === 0} onSelect={chooseMarker} onBounds={chooseBounds}
+          onDestination={chooseDestination} onRadius={(radiusM) => radius && apply({ ...criteria, spatial: { ...radius, radiusM } }, false)}
+          onBase={() => apply({ ...criteria, spatial: undefined }, false)}
+          onList={() => { setFull(false); setMobileView("list"); if (wide && !leftOpen) toggle("left");
+            requestAnimationFrame(() => document.getElementById("parking-search")?.focus()); }}
+          onFull={() => setFull(!full)} onFilters={() => setMapFilters((open) => !open)} onRefetch={() => void list.refetch()} />
         {rightOpen ? <ResizeHandle side="right" grid={grid} /> : <span className="panel-gap" aria-hidden="true" />}
         <aside className="side-panel detail-panel" id="right-panel" data-panel="right" aria-labelledby="right-title">
           <header className="panel-heading"><div><MapPin size={17} /><h2 id="right-title">주차장 상세</h2></div>
@@ -161,15 +217,26 @@ export function Workspace() {
 
     <footer className="workspace-footer"><span><Database size={13} />공공데이터포털 · 전국주차장정보표준데이터</span><span>시설 기본정보</span></footer>
 
-    <Dialog.Root open={!wide && chosen !== null} onOpenChange={(open) => { if (!open) select(null); }}>
+    <Dialog.Root open={showSheet} onOpenChange={(open) => { if (!open) setSheetOpen(false); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="sheet-overlay" />
         <Dialog.Content className="detail-sheet" onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (trigger.current?.isConnected && trigger.current.getClientRects().length) trigger.current.focus();
+          else if (mobileView === "map") document.querySelector<HTMLElement>("#map-panel [role=combobox]")?.focus();
           else document.getElementById("parking-search")?.focus();
         }}>
-          <header className="panel-heading"><div><MapPin size={17} /><Dialog.Title>주차장 상세</Dialog.Title></div>
+          <header className="panel-heading sheet-heading" onPointerDown={(event) => {
+            if (!window.matchMedia("(max-width: 640px)").matches || event.button !== 0
+              || (event.target instanceof Element && event.target.closest("button"))) return;
+            swipe.current = { pointer: event.pointerId, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }} onPointerUp={(event) => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (start?.pointer === event.pointerId && event.clientY - start.y > 65) setSheetOpen(false);
+          }} onPointerCancel={() => { swipe.current = null; }}>
+            <div><MapPin size={17} /><Dialog.Title>주차장 상세</Dialog.Title></div>
             <Dialog.Close asChild><Button size="icon" variant="ghost" aria-label="상세 닫기"><X /></Button></Dialog.Close>
           </header>
           <Dialog.Description className="sr-only">선택한 시설의 주소, 주차면 수, 요금과 운영 정보</Dialog.Description>

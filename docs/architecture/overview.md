@@ -11,7 +11,7 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 | 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | Kafka KRaft 로컬 구성과 Testcontainers 통합 검증 |
 | 테스트·개발 | JUnit, Testcontainers, Vitest, React Testing Library, MSW, Playwright·axe, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | 지도 인터랙션 검증 |
 
-현재 전국 기본정보 수동 Import, 공간 검색·시설 상세 API 및 연동된 웹 탐색 화면을 제공합니다. 지도 SDK, 요금 계산·추천과 서울 현황은 목표 설계입니다. [프론트엔드](frontend.md) · [수동 Import](data-ingestion.md) · [API 계약](../api/overview.md)
+현재 전국 기본정보 수동 Import, 공간 검색·시설 상세 API, Kakao 지도와 목적지 검색을 연동한 웹 작업공간을 제공합니다. 요금 계산·추천과 서울 현황은 목표 설계입니다. [프론트엔드](frontend.md) · [수동 Import](data-ingestion.md) · [API 계약](../api/overview.md)
 
 ## 운영과 데이터 흐름
 

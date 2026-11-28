@@ -13,3 +13,8 @@ management:
   endpoint:
     health:
       show-components: always
+
+logging:
+  level:
+    org.springframework.web.servlet.DispatcherServlet: INFO
+    org.springframework.web.servlet.mvc.method.annotation: INFO

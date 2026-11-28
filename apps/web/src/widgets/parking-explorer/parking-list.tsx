@@ -1,19 +1,87 @@
+import { useVirtualizer, defaultRangeExtractor } from "@tanstack/react-virtual";
+import { useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { ArrowDown, Building2, MapPin, SquareParking } from "lucide-react";
 import { amount, feeLabels, label, locationLabels, ownershipLabels, typeLabels, type ParkingLot } from "@/entities/parking-lot/model";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
-export function ParkingList({ rows, selected, onSelect }: { rows: ParkingLot[]; selected: string | null;
-  onSelect: (id: string, trigger: HTMLButtonElement) => void }) {
-  return <ul className="parking-rows">{rows.map((lot) => <li key={lot.id}>
-    <button type="button" className={`parking-row${selected === lot.id ? " is-selected" : ""}`}
-      aria-pressed={selected === lot.id} onClick={(event) => onSelect(lot.id, event.currentTarget)}>
+export const virtualThreshold = 80;
+export type ParkingListHandle = { scrollToId: (id: string) => void };
+type Selection = (id: string, trigger: HTMLButtonElement) => void;
+
+export function ParkingList({ rows, selected, onSelect, scroll, ref }: { rows: ParkingLot[]; selected: string | null;
+  onSelect: Selection; scroll: RefObject<HTMLDivElement | null>; ref?: Ref<ParkingListHandle> }) {
+  const enabled = rows.length >= virtualThreshold;
+  const root = useRef<HTMLUListElement>(null);
+  const pendingFocus = useRef<number | null>(null);
+  const [focused, setFocused] = useState(-1);
+  const virtualizer = useVirtualizer({
+    count: rows.length, enabled, getScrollElement: () => scroll.current,
+    getItemKey: (index) => rows[index].id, estimateSize: () => 77, overscan: 5,
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      return focused >= 0 && focused < rows.length && !indexes.includes(focused)
+        ? [...indexes, focused].sort((a, b) => a - b) : indexes;
+    },
+  });
+
+  function focusRow(index: number) {
+    const row = root.current?.querySelector<HTMLButtonElement>(`[data-index="${index}"] button`);
+    if (row) { pendingFocus.current = null; row.focus({ preventScroll: true }); }
+  }
+
+  useImperativeHandle(ref, () => ({
+    scrollToId(id) {
+      const index = rows.findIndex((row) => row.id === id);
+      if (index < 0 || !root.current?.getClientRects().length) return;
+      if (enabled) virtualizer.scrollToIndex(index, { align: "auto" });
+      else root.current.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    },
+  }), [rows, enabled, virtualizer]);
+
+  if (!enabled) return <ul ref={root} className="parking-rows">{rows.map((lot, index) =>
+    <li key={lot.id} data-index={index}><ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect} /></li>)}</ul>;
+
+  return <ul ref={root} className="parking-rows parking-rows-virtual" aria-label="검색 결과 목록"
+    style={{ height: virtualizer.getTotalSize() }}
+    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(-1); }}
+    onKeyDown={(event) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || focused < 0) return;
+      event.preventDefault();
+      const index = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1
+        : Math.max(0, Math.min(rows.length - 1, focused + (event.key === "ArrowDown" ? 1 : -1)));
+      pendingFocus.current = index;
+      virtualizer.scrollToIndex(index, { align: "auto" });
+      focusRow(index);
+    }}>
+    {virtualizer.getVirtualItems().map((item) => {
+      const lot = rows[item.index];
+      return <li key={item.key} data-index={item.index} aria-posinset={item.index + 1} aria-setsize={rows.length}
+        ref={(element) => {
+          virtualizer.measureElement(element);
+          if (element && pendingFocus.current === item.index) requestAnimationFrame(() => {
+            if (pendingFocus.current === item.index) focusRow(item.index);
+          });
+        }}
+        onFocus={() => setFocused(item.index)} style={{ transform: `translateY(${item.start}px)` }}>
+        <ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect} />
+      </li>;
+    })}
+  </ul>;
+}
+
+function ParkingRow({ lot, selected, onSelect }: { lot: ParkingLot; selected: boolean; onSelect: Selection }) {
+  const distance = typeof lot.distanceM === "number" && lot.distanceM >= 0 ? lot.distanceM : null;
+  return <button type="button" className={`parking-row${selected ? " is-selected" : ""}`}
+      aria-pressed={selected} onClick={(event) => onSelect(lot.id, event.currentTarget)}>
       <span className="row-icon" aria-hidden="true"><SquareParking size={19} /></span>
       <span className="row-body">
         <span className="row-name">{lot.name}</span>
         <span className="row-address">{lot.roadAddress || lot.lotAddress || "주소 미제공"}</span>
         <span className="row-meta">
           <span><Building2 size={12} aria-hidden="true" />{label(ownershipLabels, lot.ownership)} · {label(typeLabels, lot.lotType)}</span>
+          {distance !== null ? <span title="목적지 기준 직선거리"><MapPin size={12} aria-hidden="true" />
+            {distance >= 1000 ? amount(Math.round(distance / 100) / 10, "km") : amount(Math.round(distance), "m")}</span> : null}
           {lot.locationStatus !== "VALID" ? <span><MapPin size={12} aria-hidden="true" />{label(locationLabels, lot.locationStatus)}</span> : null}
         </span>
       </span>
@@ -21,8 +89,7 @@ export function ParkingList({ rows, selected, onSelect }: { rows: ParkingLot[]; 
         <span className="row-count">{amount(lot.totalSpaces, "면")}</span>
         <Badge tone={lot.feeType === "FREE" ? "green" : lot.feeType === "PAID" ? "blue" : "default"}>{label(feeLabels, lot.feeType)}</Badge>
       </span>
-    </button>
-  </li>)}</ul>;
+    </button>;
 }
 
 export function MoreResults({ pending, onClick }: { pending: boolean; onClick: () => void }) {

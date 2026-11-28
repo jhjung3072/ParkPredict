@@ -4,4 +4,4 @@ ParkPredict는 주차장 검색·선택을 우선하는 공간정보 작업공�
 
 Kepler.gl의 지도 중심 화면, Mapbox Studio의 조작 패널 분리, Linear의 압축된 타이포그래피와 조용한 경계, Grafana의 데이터 라벨과 수치 위계를 참고한다. 제품의 시각 요소는 자체 구성한다. [Kepler.gl](https://github.com/keplergl/kepler.gl) · [Mapbox Studio](https://www.mapbox.com/mapbox-studio) · [Linear](https://linear.app/) · [Grafana](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/)
 
-중앙 영역은 추상적인 격자와 지도 연결 상태를 표시한다. 마커·실제 검색 범위·실시간 현황은 해당 기능에 연결할 때 제공한다. 후속 지도 영역검색, 현황, 예상 요금, 비교와 Kafka 분석은 같은 의미 토큰과 상태 표현을 사용한다.
+중앙 영역은 실제 Kakao 지도와 탐색 도구를 표시한다. 테마는 작업공간 패널에 적용하며 지도 타일, 로고와 출처의 색과 배치를 SDK에 맡긴다. 주차장, 선택, 목적지와 조회 시설 묶음을 형태·기호·색으로 구분한다. 현황, 예상 요금, 비교와 Kafka 분석의 후속 화면도 같은 의미 토큰을 사용한다.

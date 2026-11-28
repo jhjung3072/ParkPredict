@@ -19,6 +19,7 @@ const itemShape = z.object({
   lotAddress: optionalText, ownership: optionalText, lotType: optionalText, feeType: optionalText,
   locationStatus: optionalText, longitude: optionalNumber, latitude: optionalNumber,
   accessibleParking: optionalBoolean,
+  distanceM: optionalNumber,
 });
 const pageShape = z.object({
   items: z.array(itemShape),
@@ -55,13 +56,16 @@ export function listOptions(criteria: Criteria) {
     queryKey: parkingKeys.list(criteria),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }): Promise<ParkingPage> => request(async () => {
-      const result = await client().GET(parkingPath, { params: { query: queryParams(criteria, pageParam) }, signal });
+      const path = criteria.spatial?.mode === "bbox" ? "/api/v1/parking-lots/map"
+        : criteria.spatial?.mode === "radius" ? "/api/v1/parking-lots/nearby" : parkingPath;
+      const result = await client().GET(path, { params: { query: queryParams(criteria, pageParam) }, signal });
       if (!result.response.ok) throw new ParkingRequestError("http", result.response.status);
       const shape = pageShape.safeParse(result.data);
       if (!shape.success || !result.data?.items) throw new ParkingRequestError("response");
       const items = result.data.items.map((item, index) => ({ ...item,
         id: shape.data.items[index].id, name: shape.data.items[index].name }));
-      return { items, nextCursor: shape.data.nextCursor ?? null, truncated: shape.data.truncated ?? false };
+      return { items, nextCursor: criteria.spatial?.mode === "bbox" ? null : shape.data.nextCursor ?? null,
+        truncated: shape.data.truncated ?? false };
     }, signal),
     getNextPageParam: (last, _pages, _param, previous) =>
       last.nextCursor && !previous.includes(last.nextCursor) ? last.nextCursor : undefined,

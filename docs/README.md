@@ -15,7 +15,7 @@
 | 기능 제공 순서와 필수 후속 작업 | [개발 로드맵](engineering/roadmap.md) |
 | 첫 기능 설계 | [수동 Import 명세](../specs/001-import-parking-basics/spec.md), [계획](../specs/001-import-parking-basics/plan.md), [작업 목록](../specs/001-import-parking-basics/tasks.md) |
 | 공간 검색과 기본정보 조회 | [검색 명세](../specs/002-parking-spatial-search/spec.md), [REST 계약](../specs/002-parking-spatial-search/contracts/search.md), [검증 절차](../specs/002-parking-spatial-search/quickstart.md) |
-| 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [신규 기능 명세](../specs/003-frontend-foundation/spec.md) |
+| 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [기본 탐색](../specs/003-frontend-foundation/spec.md), [지도 탐색](../specs/004-interactive-parking-map/spec.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |
 | 웹의 상태와 API 연동 결정 | [탐색 웹 ADR](adr/0007-web-explorer-state-and-contract.md) |

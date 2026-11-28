@@ -21,3 +21,24 @@ test("실제 PostgreSQL 카탈로그의 검색, 커서, 요금 및 좌표 미제
   await expect(page).toHaveURL(/name=/);
   expect(failures).toEqual([]);
 });
+
+test("실제 PostGIS의 지도 경계와 반경 거리순을 Same-Origin으로 조회한다", async ({ page }) => {
+  const base = "/api/v1/parking-lots";
+  const area = page.waitForResponse((response) => new URL(response.url()).pathname === base + "/map" && response.ok());
+  await page.goto("/?mode=bbox&west=126.96&south=37.545&east=127.005&north=37.585");
+  const areaData = await (await area).json();
+  expect(areaData.items.length).toBeGreaterThan(0);
+  expect(areaData.items.length).toBeLessThanOrEqual(300);
+  expect(areaData.nextCursor).toBeNull();
+  expect(areaData.items.every((row: { longitude: number; latitude: number }) =>
+    row.longitude >= 126.96 && row.longitude <= 127.005 && row.latitude >= 37.545 && row.latitude <= 37.585)).toBe(true);
+  await expect(page.locator(".parking-row").first()).toBeVisible();
+  const nearby = page.waitForResponse((response) => new URL(response.url()).pathname === base + "/nearby" && response.ok());
+  await page.goto("/?mode=radius&longitude=126.978&latitude=37.5665&radiusM=500");
+  const nearbyData = await (await nearby).json();
+  const distances: number[] = nearbyData.items.map((row: { distanceM: number }) => row.distanceM);
+  expect(distances.length).toBeGreaterThan(0);
+  expect(distances.every((distance, index) => distance >= (distances[index - 1] ?? 0) && distance <= 500)).toBe(true);
+  await expect(page.locator(".parking-row").first()).toContainText(/m/);
+  await expect(page.getByRole("combobox", { name: "검색 반경" })).toHaveValue("500");
+});
