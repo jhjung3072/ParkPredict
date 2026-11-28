@@ -22,7 +22,7 @@
 | API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, JUnit, Testcontainers |
 | 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
 
-API는 OpenFeign Querydsl과 springdoc OpenAPI를 사용합니다. 웹의 shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual, Vitest, Playwright는 적용 예정입니다. GitHub Actions는 Quality Gate에 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
+API는 OpenFeign Querydsl과 springdoc OpenAPI를 사용합니다. 웹 탐색은 shadcn/ui 기반 컴포넌트, Lucide, TanStack Query, Zustand와 Zod를 사용합니다. 카카오 지도와 대량 목록 가상화는 후속 기능입니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
 
 Apache Kafka는 주차장 탐색 이벤트 분석을 위해 구현과 통합 검증까지 완료해야 하는 필수 후속 기능입니다. 로컬 수동 Import는 PostgreSQL·PostGIS에서 독립적으로 실행합니다. [개발 로드맵](docs/engineering/roadmap.md)
 
@@ -61,7 +61,7 @@ ParkPredict/
 - Java 25 JDK. Eclipse Temurin 25 LTS를 사용하고 `JAVA_HOME`을 JDK 경로로 설정합니다.
 - API 실행과 통합 테스트에 사용할 Linux 컨테이너 Docker Engine 및 Docker Compose V2. Windows는 Docker Desktop의 WSL 2 백엔드를 사용합니다.
 
-Gradle은 저장소의 Wrapper를 사용합니다. 웹 시작 화면은 인프라 없이 `pnpm dev:web`으로 실행할 수 있습니다.
+Gradle은 저장소의 Wrapper를 사용합니다. `pnpm dev:web`으로 탐색 화면을 실행할 수 있으며 실제 목록과 상세는 Spring Boot와 PostgreSQL을 사용합니다.
 
 ## 로컬 실행
 
@@ -84,6 +84,8 @@ pnpm dev:api
 ```
 
 API 명령은 루트 `.env`를 읽고 Spring `local` 프로파일로 `apps/api`의 Gradle Wrapper를 실행합니다.
+
+웹은 `PARKPREDICT_API_ORIGIN`의 서버 설정으로 Same-Origin API를 사용합니다. 기본값은 `http://127.0.0.1:8080`입니다. 브라우저에서 이름·주소, 복합 필터와 커서 목록을 탐색하고 시설을 선택해 상세를 확인할 수 있습니다. 모바일에서는 목록과 상세 시트가 먼저 제공됩니다. [프론트엔드](docs/architecture/frontend.md)
 
 ### 전국 주차장 기본정보 갱신
 
@@ -116,13 +118,19 @@ pnpm typecheck:web
 | 명령어 | 검증 범위 |
 | --- | --- |
 | `pnpm verify:web` | 웹 Lint, Typecheck, 프로덕션 빌드 |
+| `pnpm test:web` | Vitest, React Testing Library, MSW 및 프록시 통합 검증 |
+| `pnpm test:e2e` | 합성 응답 기반 Chromium 흐름과 axe 접근성 |
+| `pnpm test:e2e:live` | 현재 전국 기본정보로 실제 웹·API 연동을 확인 |
+| `pnpm api:types:check` | 저장한 OpenAPI와 생성 타입 비교 |
 | `pnpm verify:api` | Gradle 테스트와 API 빌드 |
 | `pnpm verify:architecture` | 저장소 구조, 문서 링크 및 Git에서 추적하는 민감 파일 경로 |
 | `pnpm verify:fast` | 아키텍처, 웹 Lint·Typecheck, API 테스트 |
 | `pnpm verify` | 전체 Quality Gate |
 | `pnpm test:harness` | 검증 스크립트 자체 테스트 |
 
-API 테스트는 Docker Engine으로 독립적인 PostgreSQL·PostGIS와 Redis 컨테이너를 시작합니다. GitHub Actions는 Push와 Pull Request에서 Linux 러너로 `pnpm install --frozen-lockfile`과 `pnpm verify`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
+Chromium은 `pnpm --filter web exec playwright install chromium`으로 설치합니다. `pnpm test:e2e`는 테스트 전용 개발 서버를 시작합니다. 이미 실행 중인 웹에 연결하려면 `PARKPREDICT_E2E_URL`을 설정합니다. 실제 데이터 검증은 DB와 양쪽 앱을 실행한 뒤, 기본 웹 주소가 다르면 `PARKPREDICT_WEB_URL`을 설정하고 `pnpm test:e2e:live`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
+
+API 테스트는 Docker Engine으로 독립 PostgreSQL·PostGIS 및 Redis를 시작합니다. GitHub Actions는 Linux에서 전체 Gate와 합성 E2E를 실행합니다.
 
 ## AI Harness Engineering
 
@@ -141,3 +149,5 @@ STEP 5에서 수동 Import와 온디맨드 현황을 기준으로 요구사항·
 STEP 6에서는 명시적 전국 기본정보 Import, 영속 데이터 제약, 원자적 게시와 실패 검증을 구현했습니다. [Import와 현황 흐름](docs/architecture/data-ingestion.md)
 
 STEP 7에서는 공식 원천 좌표를 근거로 위치를 게시하고 PostGIS 공간 검색, Querydsl 복합 필터, 목록·상세 및 OpenAPI 계약을 구현했습니다. [공간 검색 기능](specs/002-parking-spatial-search/spec.md)
+
+STEP 8에서는 검색·필터·커서 목록·시설 상세를 관제형 웹에 연결했습니다. 다크·라이트, 가변 패널, 모바일 상세 시트와 지도 연결 영역을 제공합니다. [웹 탐색 기능](specs/003-frontend-foundation/spec.md)

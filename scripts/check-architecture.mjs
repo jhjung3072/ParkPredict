@@ -4,7 +4,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 
 const repository = fileURLToPath(new URL("../", import.meta.url));
-export const requiredDirectories = ["apps/web/src/app", "apps/api/src/main/java"];
+const webLayers = ["shared", "entities", "features", "widgets", "app"];
+export const requiredDirectories = [...webLayers.map((layer) => `apps/web/src/${layer}`), "apps/api/src/main/java"];
 const instructions = ["AGENTS.md", "apps/web/AGENTS.md", "apps/api/AGENTS.md"];
 const constitution = ".specify/memory/constitution.md";
 const trackedLocalProfile = "apps/api/src/main/resources/application-local.yml";
@@ -12,6 +13,7 @@ const localPortfolio = ".portfolio-local";
 const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
   "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md",
+  "docs/design/visual-direction.md", "docs/design/design-system.md", "docs/design/interaction-guidelines.md",
   "docs/adr/0001-monorepo.md", "docs/adr/0002-modular-monolith.md", "docs/adr/0003-ai-harness.md",
 ];
 const projectSkills = ["frontend-development", "backend-development", "code-verification", "code-review"];
@@ -23,9 +25,12 @@ export const requiredFiles = [
   ".editorconfig", ".gitattributes", ".gitignore", ".nvmrc", ".codex/config.toml", ".github/workflows/ci.yml",
   "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "apps/web/package.json", "compose.yaml", ".env.example",
   "apps/web/next.config.ts", "apps/web/tsconfig.json", "apps/web/eslint.config.mjs",
+  "apps/web/vitest.config.mts", "apps/web/playwright.config.ts", "apps/web/components.json",
+  "docs/api/parking-openapi.json", "apps/web/src/shared/api/generated/parking.ts",
   "apps/api/build.gradle.kts", "apps/api/settings.gradle.kts", "apps/api/gradlew", "apps/api/gradlew.bat",
   "apps/api/gradle/wrapper/gradle-wrapper.jar", "apps/api/gradle/wrapper/gradle-wrapper.properties",
   "scripts/gradle.mjs", "scripts/verify.mjs", "scripts/check-architecture.mjs", "scripts/harness.test.mjs",
+  "scripts/web.mjs", "scripts/api-contract.mjs",
   "scripts/check-infrastructure.mjs", "scripts/check-infrastructure.sql", trackedLocalProfile,
   "apps/api/src/main/resources/db/migration/V1__enable_postgis.sql",
   ".specify/integration.json", ".specify/init-options.json", ".specify/workflows/speckit/workflow.yml",
@@ -39,13 +44,25 @@ const requiredScripts = {
     "dev", "dev:web", "dev:api", "build", "build:web", "build:api", "test:api", "lint:web", "typecheck:web",
     "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "test:harness",
     "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import",
+    "test:web", "test:e2e", "test:e2e:live", "api:schema", "api:schema:check", "api:types", "api:types:check",
   ],
-  "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck"],
+  "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck", "test", "test:e2e", "test:e2e:live"],
 };
 const ignoredDirectories = new Set([
   "node_modules", ".pnpm-store", ".next", "out", "build", ".gradle", "coverage", "test-results",
   "playwright-report", ".venv", "__pycache__", ".pytest_cache", ".idea", ".vscode",
 ]);
+
+function checkWebDependencies(root, path, issues) {
+  const source = /^apps\/web\/src\/([^/]+)\/.*\.tsx?$/.exec(path)?.[1];
+  if (!webLayers.includes(source)) return;
+  const sourceText = readFileSync(join(root, path), "utf8");
+  for (const [, target] of sourceText.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']@\/([^/]+)\//g)) {
+    if (webLayers.indexOf(target) > webLayers.indexOf(source)) {
+      issues.push(`Web layer imports upward: ${path} -> ${target}`);
+    }
+  }
+}
 
 function* projectEntries(root, directory = "") {
   for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
@@ -146,6 +163,7 @@ export function checkArchitecture(root = repository, { trackedFiles = readTracke
       issues.push(`Nested workspace lockfile: ${path}`);
     }
     if (entry.isFile() && /^docs\/.*\.md$/i.test(path)) documents.add(path);
+    if (entry.isFile()) checkWebDependencies(root, path, issues);
   }
   checkLinks(root, documents, issues);
 

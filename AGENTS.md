@@ -3,6 +3,7 @@
 ParkPredict는 공공데이터를 활용해 주차장 탐색, 예상 요금, 현재 현황과 운영 정보, 맞춤 추천을 제공하는 지도 서비스입니다. 전국 기본정보는 수동 Import, 서울 현황은 온디맨드 조회로 설계합니다. AI 개발 도구는 저장소 작업에 사용합니다. [아키텍처](docs/architecture/overview.md)
 
 - `apps/web`은 Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4를 사용합니다. 웹 의존성은 Node.js 24와 pnpm 10 Workspace로 관리합니다.
+- 웹 기능은 관제형 디자인 시스템, 실제 데이터, 반응형 접근성과 브라우저 검증을 수용 기준으로 둡니다. [웹 디자인 지침](docs/design/visual-direction.md)
 - `apps/api`는 Java 25, Spring Boot 4, Spring MVC, Actuator, Bean Validation, JUnit을 사용합니다. 실행과 빌드에는 Gradle Wrapper를 사용합니다.
 - 로컬 API는 Docker Compose의 PostgreSQL·PostGIS와 Redis에 연결합니다. API 통합 테스트는 Docker Engine에서 Testcontainers를 사용합니다. [로컬 인프라](docs/engineering/local-infrastructure.md)
 - Apache Kafka 기반 탐색 이벤트 분석은 구현과 통합 검증이 필요한 필수 후속 기능입니다. 사용자의 검색·요금·현황 요청과 수동 Import는 브로커 상태와 독립적으로 동작해야 합니다. [개발 로드맵](docs/engineering/roadmap.md)

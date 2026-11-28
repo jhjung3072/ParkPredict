@@ -116,6 +116,18 @@ test("missing package scripts and broken document paths are detected", (t) => {
 
   assert.deepEqual(checkArchitecture(directory, { trackedFiles: () => [] }), [
     "Broken Markdown link in docs/extra.md: gone.md",
+    "Missing script in apps/web/package.json: test",
+    "Missing script in apps/web/package.json: test:e2e",
+    "Missing script in apps/web/package.json: test:e2e:live",
     "Missing script in apps/web/package.json: typecheck",
+  ]);
+});
+
+test("frontend layer checks allow downward dependencies and reject upward dependencies", (t) => {
+  const directory = fixture(t);
+  writeFileSync(join(directory, "apps/web/src/widgets/search.tsx"), 'import { query } from "@/entities/parking";');
+  writeFileSync(join(directory, "apps/web/src/entities/search.ts"), 'import { state } from "@/features/search";');
+  assert.deepEqual(checkArchitecture(directory, { trackedFiles: () => [] }), [
+    "Web layer imports upward: apps/web/src/entities/search.ts -> features",
   ]);
 });

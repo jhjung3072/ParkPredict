@@ -39,3 +39,5 @@
 공통 오류는 `application/problem+json` 기준으로 `type,title,status,detail,instance,code,requestId,fieldErrors`를 사용합니다. `fieldErrors`에는 필드명과 오류 코드만 넣고 원문 값·전체 원천 URL·스택·키를 제외합니다. 정상 응답의 현황 상태는 오류 객체와 별개입니다. [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
 
 Spring Boot 4.2.0에서 springdoc-openapi 3.2.1로 `/v3/api-docs`와 `/swagger-ui/index.html`을 제공합니다. 이후 웹 소비자는 이 계약에서 TypeScript 타입을 생성할 수 있습니다. [springdoc 호환성 표](https://springdoc.org/) · [openapi-typescript](https://openapi-ts.dev/introduction)
+
+웹의 [공개 스냅샷](parking-openapi.json)과 생성 타입은 Git에서 관리합니다. 실행 중인 API에서 `pnpm api:schema`로 갱신하고 `pnpm api:types`로 타입을 생성합니다. `pnpm api:types:check`는 오프라인 일치 검사, `pnpm api:schema:check`는 실행 중인 API와 비교합니다. 웹의 Same-Origin Route Handler가 승인된 검색·상세 경로를 사용합니다.

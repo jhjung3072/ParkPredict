@@ -1,7 +1,7 @@
 # 개발 로드맵
 
 1. 전국 기본정보를 Windows 로컬에서 명시적으로 가져오고 게시합니다. [첫 Import](../../specs/001-import-parking-basics/spec.md)
-2. 구현한 공간 검색·시설 기본정보 API를 웹의 지도와 목록에 연동하고, 검증된 요금 계산을 후속 제공할 수 있도록 준비합니다. [검색 명세](../../specs/002-parking-spatial-search/spec.md) · [MVP 범위](../requirements/mvp-scope.md)
+2. 검색·시설 상세와 관제형 작업공간을 웹에 연결합니다. 다음 단계에서 Kakao 지도를 연동하고 지도 영역과 반경을 검색 조건에 연결합니다. [웹 탐색 명세](../../specs/003-frontend-foundation/spec.md) · [MVP 범위](../requirements/mvp-scope.md)
 3. 비용 또는 거리로 추천·비교를 제공하고, 서울 키와 시설 매핑을 검증한 뒤 현황을 요청 시 조회합니다. [온디맨드 현황](../architecture/data-ingestion.md)
 4. Apache Kafka 기반 이벤트 분석 기능을 구현하고 검증합니다. 사용자 검색·상세 조회·추천 결과 클릭·검색 조건 이벤트를 비동기로 처리해 인기 주차장과 검색 지역을 집계하고 탐색 분석 대시보드에 표시합니다.
 

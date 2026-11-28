@@ -1,0 +1,68 @@
+// @vitest-environment node
+import { createServer, type RequestListener } from "node:http";
+import { once } from "node:events";
+import { NextRequest } from "next/server";
+import { afterEach, expect, it, vi } from "vitest";
+import { GET } from "@/app/api/v1/parking-lots/[[...segments]]/route";
+
+const path = "/api/v1/parking-lots";
+
+async function upstream(behavior: RequestListener) {
+  const server = createServer(behavior).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("no fixture port");
+  vi.stubEnv("PARKPREDICT_API_ORIGIN", `http://127.0.0.1:${address.port}`);
+  return async () => {
+    const done = once(server, "close");
+    server.close();
+    server.closeAllConnections();
+    await done;
+  };
+}
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+it("허용 쿼리와 409 상태·본문·응답 헤더를 보존한다", async () => {
+  const close = await upstream((request, response) => {
+    response.writeHead(409, { "Content-Type": "application/problem+json", "Retry-After": "3", "Cache-Control": "private, no-store" });
+    response.end(JSON.stringify({ code: "STALE_CURSOR", path: request.url }));
+  });
+  try {
+    const result = await GET(new NextRequest(`http://localhost${path}?cursor=opaque%2Ftoken`), { params: Promise.resolve({}) });
+    expect(result.status).toBe(409);
+    expect(result.headers.get("retry-after")).toBe("3");
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(await result.json()).toEqual({ code: "STALE_CURSOR", path: path + "?cursor=opaque%2Ftoken" });
+    const denied = await GET(new NextRequest(`http://localhost${path}/other/path`), { params: Promise.resolve({ segments: ["other", "path"] }) });
+    expect(denied.status).toBe(404);
+  } finally { await close(); }
+});
+
+it("다운스트림 요청 취소를 실제 업스트림 연결로 전달한다", async () => {
+  const started = Promise.withResolvers<void>();
+  const canceled = Promise.withResolvers<void>();
+  const close = await upstream((_request, response) => {
+    response.once("close", () => canceled.resolve());
+    started.resolve();
+  });
+  const controller = new AbortController();
+  try {
+    const result = GET(new NextRequest(`http://localhost${path}`, { signal: controller.signal }), { params: Promise.resolve({}) });
+    await started.promise;
+    controller.abort();
+    expect((await result).status).toBe(499);
+    await canceled.promise;
+  } finally { await close(); }
+});
+
+it("타임아웃을 504로 변환한다", async () => {
+  const close = await upstream(() => undefined);
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const configured = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(100));
+  try {
+    const result = await GET(new NextRequest(`http://localhost${path}`), { params: Promise.resolve({}) });
+    expect(configured).toHaveBeenCalledWith(8000);
+    expect(result.status).toBe(504);
+    expect((await result.json()).code).toBe("UPSTREAM_TIMEOUT");
+  } finally { await close(); }
+});

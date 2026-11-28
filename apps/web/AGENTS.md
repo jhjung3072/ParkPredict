@@ -8,6 +8,7 @@
 - 영향받는 화면의 로딩, 오류, 빈 결과와 정상 상태를 정의합니다. 의미 있는 HTML, 입력 레이블, 키보드 조작, 포커스 표시, 대비를 확인합니다. 좁은 화면과 넓은 화면에서 같은 주요 동작을 완료할 수 있어야 합니다.
 - 비밀 값은 서버에서 읽습니다. `NEXT_PUBLIC_` 값은 사용자에게 공개 가능한 값만 사용합니다. 사용자 데이터와 권한이 필요한 응답의 캐시 범위를 확인합니다.
 - 렌더링 모드와 클라이언트 번들에 영향을 주는 변경은 빌드 출력이나 개발 도구로 확인합니다. 화면 진입에 필수적이지 않은 큰 클라이언트 모듈의 로딩 시점을 검토합니다.
-- TanStack Query, Zustand, Kakao Maps SDK는 도입 예정입니다. 지도 도입 시에는 뷰포트 기반 조회, 이동 이벤트 제한, 마커 클러스터링 및 이벤트 해제의 필요성을 실제 데이터량과 브라우저 측정으로 판단합니다.
+- URL은 확정 검색, TanStack Query는 서버 상태, Zustand는 공유 선택과 열림을 소유합니다. 의존 방향은 app → widgets → features → entities → shared를 따릅니다. [구조와 상태](../../docs/architecture/frontend.md)
+- 관제형 테마와 인터랙션을 의미 토큰으로 구현합니다. 실제 응답으로 제공 범위와 상태를 표시하고 대표 데스크톱·모바일을 브라우저에서 확인합니다. [디자인 시스템](../../docs/design/design-system.md) · [인터랙션](../../docs/design/interaction-guidelines.md)
 - 서울 현황은 사용자 동작에서만 조회합니다. SSR, 경로 prefetch, 화면 포커스·재연결 및 지도 이동에서 현황을 자동 요청하지 않습니다. [상태와 요청 정책](../../docs/architecture/frontend.md)
-- 저장소 루트에서 `pnpm lint:web`, `pnpm typecheck:web`으로 관련 변경을 확인합니다. 라우트, 렌더링, 번들에 영향이 있거나 기능을 완료할 때 `pnpm verify:web`을 실행합니다. 화면 동작을 직접 확인했다면 확인한 상태와 화면 크기를 기록합니다. [검증 기준](../../docs/engineering/quality-gates.md)
+- 루트의 `pnpm verify:web`로 타입 생성 일치, Lint, TypeScript, 단위 테스트와 빌드를 확인합니다. 사용자 흐름 변경은 `pnpm test:e2e`와 실제 화면의 상태·화면 크기를 확인합니다. [검증 기준](../../docs/engineering/quality-gates.md)

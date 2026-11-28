@@ -26,3 +26,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.4.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

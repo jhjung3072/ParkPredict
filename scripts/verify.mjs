@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repository = fileURLToPath(new URL("../", import.meta.url));
-const webChecks = ["lint:web", "typecheck:web"];
+const webChecks = ["lint:web", "typecheck:web", "api:types:check", "test:web"];
 const web = [...webChecks, "build:web"];
 const api = ["build:api"];
 const profiles = new Map([
