@@ -1,15 +1,18 @@
 # ParkPredict
 
-ParkPredict는 실시간 주차 현황, 과거 혼잡도, 예상 요금, 목적지까지의 거리를 종합해 주차장을 추천하는 지도 기반 서비스를 목표로 합니다. 3~4년차 프론트엔드 개발자의 이직을 위한 실무 수준의 풀스택 포트폴리오 프로젝트입니다.
+**실시간 주차 정보 및 맞춤형 주차장 추천 플랫폼**
+
+목적지 주변 주차장의 실시간 주차 현황, 예상 주차 요금, 거리 및 운영 정보를 종합하여 사용자에게 적합한 주차장을 추천하는 지도 기반 웹 서비스.
+
+로컬 Windows에서 필요할 때 실행하는 풀스택 포트폴리오입니다. 전국 기본정보는 개발자가 명시적으로 Import하고 서울 현황은 사용자 요청에 따라 조회합니다. [시스템 아키텍처](docs/architecture/overview.md)
 
 ## 개발 예정 기능
 
 - 지도 기반 주변 주차장 탐색
-- 실시간 주차 가능 대수 조회
+- 전국 주차장 기본정보 수동 Import
+- 서울 시영주차장 현황 온디맨드 조회 및 최신성 표시
 - 주차 요금 조회 및 예상 비용 계산
-- 시간대별 주차장 혼잡도 분석
-- 도착 예정 시간 기준 주차 가능성 예측
-- 거리 및 비용 기반 주차장 추천
+- 거리·예상 요금·운영 여부·현재 현황을 고려한 추천과 비교
 
 ## 기술 스택
 
@@ -20,7 +23,7 @@ ParkPredict는 실시간 주차 현황, 과거 혼잡도, 예상 요금, 목적�
 | API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, JUnit, Testcontainers |
 | 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
 
-향후 웹에 shadcn/ui, TanStack Query, Zustand, Kakao Maps SDK, Recharts, Sentry, Vitest, React Testing Library, Playwright를 적용할 예정입니다. API는 모듈러 모놀리스로 발전시키고 기능 요구에 따라 Querydsl, Spring Security, Spring Batch와 OpenAPI/Swagger 도입을 검토합니다. GitHub Actions는 Quality Gate에 사용합니다.
+웹의 shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual, Vitest, Playwright와 API의 Querydsl·OpenAPI는 적용 예정입니다. GitHub Actions는 Quality Gate에 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
 
 ## 모노레포 구조
 
@@ -81,6 +84,8 @@ pnpm dev:api
 
 API 명령은 루트 `.env`를 읽고 Spring `local` 프로파일로 `apps/api`의 Gradle Wrapper를 실행합니다.
 
+전국 기본정보를 갱신하는 `pnpm data:import`는 구현 예정입니다. 일반 앱 기동과 서울 현황 조회는 별개 흐름입니다. [수동 실행과 현황 조회 설계](docs/architecture/data-ingestion.md)
+
 ## 검증
 
 저장소 루트에서 웹과 API를 순서대로 빌드하고 개별 검사를 실행할 수 있습니다.
@@ -111,8 +116,10 @@ API 테스트는 Docker Engine으로 독립적인 PostgreSQL·PostGIS와 Redis �
 
 GitHub Spec Kit v1.4.5는 Codex Skills와 PowerShell 스크립트를 사용합니다. 기능 개발 시 Codex 대화에서 `$speckit-specify` → `$speckit-plan` → `$speckit-tasks` → `$speckit-implement` 순으로 실행하고, 검증과 리뷰 결과를 확인한 뒤 사용자 승인을 받습니다. 작은 수정은 범위 확인, 수정, 관련 검증과 결과 보고로 진행합니다. [개발 워크플로 및 Spec Kit 명령](docs/engineering/workflow.md)
 
-작업 유형별 문서는 [문서 색인](docs/README.md)에서, Codex 설정과 Skills는 [Harness 안내](docs/engineering/harness.md)에서 확인합니다. AI는 개발 과정에 사용하며 주차 가능성 예측은 관측 데이터와 별도로 정의할 계산 로직을 기반으로 설계합니다.
+작업 유형별 문서는 [문서 색인](docs/README.md)에서, Codex 설정과 Skills는 [Harness 안내](docs/engineering/harness.md)에서 확인합니다. AI는 개발 도구로 사용하며 서비스 추천은 확인된 데이터에 대한 규칙과 사용자 선호를 적용합니다.
 
 ## 현재 진행 상태
 
 STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. STEP 3에서 로컬 데이터 인프라, Flyway 초기 마이그레이션과 Testcontainers 통합 테스트를 구성했습니다. STEP 4에서 공공데이터 제공 범위와 서울 공개 샘플을 조사하고 서비스 요구사항, MVP 출시 조건과 첫 기능 명세를 작성했습니다. [데이터 소스](docs/research/parking-data-sources.md) · [MVP 범위](docs/requirements/mvp-scope.md)
+
+STEP 5에서 수동 Import와 온디맨드 현황을 기준으로 요구사항·구조·계약을 개정하고 첫 Import의 구현 계획을 준비했습니다. [MVP 출시 조건](docs/requirements/mvp-scope.md) · [첫 기능 계획](specs/001-import-parking-basics/plan.md)

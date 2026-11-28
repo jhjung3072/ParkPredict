@@ -1,6 +1,6 @@
 # ParkPredict 작업 지침
 
-ParkPredict는 공공데이터를 활용해 주차장 탐색, 요금 확인, 주차 가능성 판단을 돕는 지도 서비스입니다. AI 개발 도구는 저장소 작업에 사용합니다.
+ParkPredict는 공공데이터를 활용해 주차장 탐색, 예상 요금, 현재 현황과 운영 정보, 맞춤 추천을 제공하는 지도 서비스입니다. 전국 기본정보는 수동 Import, 서울 현황은 온디맨드 조회로 설계합니다. AI 개발 도구는 저장소 작업에 사용합니다. [아키텍처](docs/architecture/overview.md)
 
 - `apps/web`은 Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4를 사용합니다. 웹 의존성은 Node.js 24와 pnpm 10 Workspace로 관리합니다.
 - `apps/api`는 Java 25, Spring Boot 4, Spring MVC, Actuator, Bean Validation, JUnit을 사용합니다. 실행과 빌드에는 Gradle Wrapper를 사용합니다.
