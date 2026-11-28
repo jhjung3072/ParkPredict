@@ -8,6 +8,7 @@ export const requiredDirectories = ["apps/web/src/app", "apps/api/src/main/java"
 const instructions = ["AGENTS.md", "apps/web/AGENTS.md", "apps/api/AGENTS.md"];
 const constitution = ".specify/memory/constitution.md";
 const trackedLocalProfile = "apps/api/src/main/resources/application-local.yml";
+const localPortfolio = ".portfolio-local";
 const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
   "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md",
@@ -37,7 +38,7 @@ const requiredScripts = {
   "package.json": [
     "dev", "dev:web", "dev:api", "build", "build:web", "build:api", "test:api", "lint:web", "typecheck:web",
     "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "test:harness",
-    "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check",
+    "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import",
   ],
   "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck"],
 };
@@ -49,13 +50,14 @@ const ignoredDirectories = new Set([
 function* projectEntries(root, directory = "") {
   for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
     const path = directory ? `${directory}/${entry.name}` : entry.name;
-    if (path === ".git" || path === "apps/api/bin" || ignoredDirectories.has(entry.name)) continue;
+    if (path === ".git" || path === "apps/api/bin" || path === localPortfolio || ignoredDirectories.has(entry.name)) continue;
     yield { path, entry };
     if (entry.isDirectory() && entry.name !== ".git") yield* projectEntries(root, path);
   }
 }
 
 function isPrivateFile(path) {
+  if (path === localPortfolio || path.startsWith(`${localPortfolio}/`)) return true;
   if (path === trackedLocalProfile) return false;
   const name = basename(path).toLowerCase();
   return (name !== ".env.example" && /^\.env(?:\.|$)/.test(name))

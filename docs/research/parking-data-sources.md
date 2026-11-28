@@ -1,10 +1,10 @@
 # 공공 주차 데이터 소스 조사
 
-확인일 **2026-11-28 (KST)**. 필드의 철자와 대소문자는 제공기관 표기를 따릅니다. 표에서 **문서**는 명세를 읽은 범위, **응답**은 실행한 요청의 결과입니다. 승인 키가 필요한 성공 응답과 운영 한도는 발급 후 별도로 확인합니다.
+확인일 **2026-11-28 (KST)**. 표에서 **문서**는 명세를 읽은 범위, **응답**은 실행한 요청의 결과입니다. 전국 표준데이터는 STEP 6에 승인 키로 별도 검증했습니다.
 
 | 데이터 | 공식 문서 | 실제 응답 및 남은 검증 |
 | --- | --- | --- |
-| 전국주차장정보표준데이터 · 15012896 | 포털 상세, 미리보기, Open API 탭 확인 | 공개 미리보기에서 기본정보 행 확인. API는 키 없이 HTTP 401, 포털 목록 API 안내의 공개 테스트 키로 HTTP 403. 승인 키 성공 응답과 파일 전체 검증 대기 |
+| 전국주차장정보표준데이터 · 15012896 | 포털 상세, 미리보기, Open API 탭 확인 | 공개 미리보기와 승인 키 HTTPS JSON 성공·페이지 확인. STEP 4에서 키 없이 HTTP 401, 공개 테스트 키로 HTTP 403. 파일 전체 검증 대기 |
 | 한국교통안전공단_주차정보 제공 API · 15099883 | 포털 상세 및 2026-10-01 기술문서 확인 | 실시간 오퍼레이션은 키 없이 HTTP 401, 같은 공개 테스트 키로 HTTP 403. 세 오퍼레이션의 승인 키 성공 응답 대기 |
 | 서울시 공영주차장 안내 정보 · OA-13122 | 데이터셋 및 Open API 탭 확인 | 공개 `sample` JSON 5행과 코드 필터 1행 확인. 운영 키·전체 페이지 검증 대기 |
 | 서울시 시영주차장 실시간 주차대수 정보 · OA-21709 | 데이터셋 및 Open API 탭 확인 | 공개 `sample` JSON 5행 확인. 운영 키·전체 대상·지연과 전송 보호 확인 대기 |
@@ -16,18 +16,18 @@
 지자체 제출 자료를 공공데이터포털이 취합합니다. 지자체 관리 공영·민영 주차장을 전국 단위로 제공하고 거주자우선주차구역은 별도 데이터입니다. 표준 갱신주기는 반기이며, 포털은 지자체 개별 등록분의 전국 자료 병합을 매월 초 수행한다고 설명합니다. 행의 `referenceDate`는 데이터 기준일입니다. 실시간 대수와 시계열 조회 오퍼레이션은 명세에서 확인되지 않았습니다. [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do)
 
 - API는 `GET https://api.data.go.kr/openapi/tn_pubr_prkplce_info_api`입니다. `serviceKey`가 필요합니다. 문서의 조회 예시값은 `pageNo=1`, `numOfRows=100`, `type=xml`이며 `type`은 `xml` 또는 `json`입니다. 세 제어 파라미터의 엄격한 필수 여부 및 생략 시 기본값은 미확인으로 두고 호출 시 모두 지정합니다.
-- 아래 응답 항목명 전체는 Open API 탭의 선택 검색 조건에도 나타납니다. 값 일치 방식, 조건 조합과 대소문자 규칙은 미확인입니다. `pageNo`·`numOfRows`로 페이지를 지정하고, 성공 응답의 정확한 감싸기 구조와 총건수 키는 승인 키로 고정합니다. `100`은 예시이며 실효 페이지 상한과 초당 제한은 미확인입니다.
+- 승인 키로 검색 필터 없이 `type=json`을 요청했습니다. 정상 본문은 최상위 `header.resultCode="00"`과 `body`를 반환합니다. 행 목록은 `body.items.item` 배열이고 `body.pageNo`, `numOfRows`, `totalCount`는 정수였습니다. 페이지당 1,000행, 마지막 부분 페이지, 일관된 총건수를 확인했습니다. 동일 관리번호는 서로 다른 원천 행에서 반복될 수 있습니다. 포털의 개발계정 표기 한도는 10,000이며 계정별 실효 한도와 초당 제한, 1,000행을 넘는 페이지 크기와 고정 스냅샷 보장은 미확인입니다.
 - CSV·XLS·XML·JSON·RDF 파일을 별도로 공개합니다. 파일 등록·미리보기와 API 승인 절차는 별개입니다. 공개 미리보기에서 식별자, 위경도, 요금, 빈 셀과 운영요일에 따라 `00:00`이 들어간 사례를 확인했습니다. 전체 파일 다운로드와 파싱은 수행하지 않았습니다.
 
 | 용도 | 포털 Open API 탭 응답 이름 | 표시 형식 또는 정의 |
 | --- | --- | --- |
 | 주차장 식별·분류 | `prkplceNo`, `prkplceNm`, `prkplceSe`, `prkplceType`, `prkcmprt`, `feedingSe`, `enforceSe` | 관리번호·명칭·공영/민영·노상/노외 등·구획 수·급지·부제. 번호는 문자열로 보존 |
-| 주소·좌표 | `rdnmadr`, `lnmadr`, `latitude`, `longitude` | 도로명·지번과 십진 위경도. API의 정확한 JSON 자료형과 명시 CRS 미확인 |
+| 주소·좌표 | `rdnmadr`, `lnmadr`, `latitude`, `longitude` | 도로명·지번과 문자열로 제공된 십진 위경도. 공식 명세에 원천 CRS 명시가 없어 Geometry 저장은 보류 |
 | 운영 | `operDay`, `weekdayOperOpenHhmm`, `weekdayOperColseHhmm`, `satOperOperOpenHhmm`, `satOperCloseHhmm`, `holidayOperOpenHhmm`, `holidayCloseOpenHhmm` | 요일과 평일·토요일·공휴일 시작/종료. 미리보기 `HH:mm`, 별도 일요일 필드 미확인 |
 | 요금 | `parkingchrgeInfo`, `basicTime`, `basicCharge`, `addUnitTime`, `addUnitCharge`, `dayCmmtktAdjTime`, `dayCmmtkt`, `monthCmmtkt`, `metpay`, `spcmnt` | 유·무료 등, 분·원, 1일 주차권 및 적용 시간, 월 정기권, 결제·특기사항. 할인·야간·일 상한을 나타내는 독립 필드 미확인 |
-| 출처·기타 | `institutionNm`, `phoneNumber`, `pwdbsPpkZoneYn`, `referenceDate`, `instt_code`, `instt_nm` | 관리기관, 연락처, 장애인구역 여부, 기준일, 제공기관 코드·이름 |
+| 출처·기타 | `institutionNm`, `phoneNumber`, `pwdbsPpkZoneYn`, `referenceDate`, `insttCode`, `insttNm` | 관리기관, 연락처, 장애인구역 여부, 기준일, 제공기관 코드·이름. 포털 표의 제공기관 항목은 `instt_code`, `instt_nm` |
 
-포털 표는 필드 설명을 제공하며 JSON 성공 응답의 필드별 자료형은 명시하지 않습니다. 시간·날짜·수량·좌표의 형식과 누락 표현을 실제 응답에서 확인합니다. 오류는 이번 호출에서 인증 사유 `20`만 확인했습니다. 다른 코드 및 본문 형식은 일반 게이트웨이 동작과 구분해 검증합니다. 포털 제공 자료는 무료이며 제공기관별 조건과 포털 정책을 확인하고 출처·기준일을 보존합니다. 하나의 공통 보존기간이나 모든 개별 자료의 재배포 조건은 확인되지 않았습니다. [표준데이터 Open API·파일 탭](https://www.data.go.kr/data/15012896/standard.do) · [포털 정책](https://www.data.go.kr/ugs/selectPortalPolicyView.do)
+승인 응답의 주차면·요금·좌표는 숫자 형식 문자열, 날짜는 `YYYY-MM-DD`, 시간은 `HH:mm`이었으며 선택 값의 빈 문자열을 확인했습니다. 인코딩한 키를 한 번만 쿼리에 넣어 성공했습니다. HTTP 200에서도 본문 코드를 검사합니다. STEP 4의 인증 실패와 합성 테스트의 쿼터·기타 실패는 별도 근거입니다. 포털 제공 자료는 무료이며 제공기관별 조건과 포털 정책을 확인하고 출처·기준일을 보존합니다. 하나의 공통 보존기간이나 모든 개별 자료의 재배포 조건은 확인되지 않았습니다. [표준데이터 Open API·파일 탭](https://www.data.go.kr/data/15012896/standard.do) · [포털 정책](https://www.data.go.kr/ugs/selectPortalPolicyView.do)
 
 ## B. 한국교통안전공단_주차정보 제공 API
 
@@ -77,7 +77,7 @@ STEP 5에서는 수동 Import에 사용할 키 이름을 `PUBLIC_DATA_SERVICE_KE
 
 | 신청 대상 | 사용자 절차·승인 | 제안 환경변수와 발급 후 검증 |
 | --- | --- | --- |
-| [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do) | 포털 로그인 → Open API 탭 → 활용신청 → 목적·서비스 정보 제출 → 마이페이지에서 일반 인증키 확인. 개발·운영 자동 승인 표기, 개발계정 10,000 표시. 운영 증량은 활용사례 등록 후 신청 | `PUBLIC_DATA_GO_KR_SERVICE_KEY`. 1~2페이지의 감싸기·필드 타입·총건수·상한과 키 오인코딩 확인, 파일 표본과 기준일 비교 |
+| [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do) | 포털 로그인 → Open API 탭 → 활용신청 → 목적·서비스 정보 제출 → 마이페이지에서 일반 인증키 확인. 개발·운영 자동 승인 표기, 개발계정 10,000 표시. 운영 증량은 활용사례 등록 후 신청 | `PUBLIC_DATA_SERVICE_KEY`. 최초 게시 검증 완료. 제공기관 CRS 및 정렬·스냅샷 보장은 추가 확인 |
 | [한국교통안전공단_주차정보 제공 API](https://www.data.go.kr/data/15099883/openapi.do) | 같은 포털에서 이 API에 별도 활용신청. 개발·운영 자동 승인 표기 | 동일 이름은 두 서비스에 승인된 포털 키 사용 전제. 서울과 타지역에서 세 목록의 실제 행수·필드·관리번호·시각·한도 검증 |
 | [서울 열린데이터광장 일반 인증키](https://data.seoul.go.kr/together/mypage/actkeyMain.do) | 서울시 계정 로그인 → 나의화면 → 인증키 신청 → 일반 인증키 신청 및 확인. 대량 사용과 기간 조건은 계정·운영기관 확인 | `SEOUL_OPEN_DATA_API_KEY`. 공식 보안 전송 주소, 호출 한도, 전체 122행 수준 페이지, 유효 고유 코드·연계·시각·신선도 확인 |
 

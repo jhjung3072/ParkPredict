@@ -1,6 +1,6 @@
 # 수동 Import CLI 계약
 
-**구현 예정**. 진입점은 저장소 루트 `pnpm data:import`이며 공개 HTTP 엔드포인트는 제공하지 않습니다. `.env`의 `PUBLIC_DATA_SERVICE_KEY`와 기존 PostgreSQL 연결 설정을 개발자가 로컬에서 제공하고, 운영체제 환경 변수가 우선합니다. 인자, 파일 및 로그에 인증키를 표시하지 않습니다. Redis와 API·웹 서버 실행이 필요하지 않습니다.
+진입점은 저장소 루트 `pnpm data:import`입니다. 루트 `.env`의 `PUBLIC_DATA_SERVICE_KEY`와 기존 PostgreSQL 연결 설정을 사용하며, 운영체제 환경 변수가 우선합니다. 인자와 결과 로그에는 인증키가 표시되지 않습니다. PostgreSQL 컨테이너만으로 실행할 수 있습니다.
 
 | 상황 | CLI 결과 |
 | --- | --- |
@@ -12,4 +12,4 @@
 | DB 실패 | 비-0, `DATABASE`. 커밋 성공 여부를 재조회할 수 없으면 `COMMIT_UNKNOWN`으로 표시 |
 | 이전 프로세스 비정상 종료 발견 | 다음 수동 실행이 잠금을 얻은 뒤 기존 실행을 `INTERRUPTED`와 `INTERRUPTED` 사유로 정리 |
 
-종료 결과에는 파싱 가능한 한 줄 `IMPORT_RESULT {…}`을 출력합니다. 객체 필드는 `runId`(미생성 시 null), `source`, `status`, `reason`(성공 시 null), `startedAt`, `finishedAt`, `received`, `inserted`, `updated`, `unchanged`, `duplicates`, `reviewed`, `failedPages`, `lastSuccessfulAt`입니다. 실행 전 실패의 시각과 DB에서 확인할 수 없는 값은 null을 허용합니다. `status`는 결과 표시에서 `SUCCEEDED`, `FAILED`, `UNKNOWN`으로 구분합니다. `UNKNOWN`은 커밋 여부 미확인이며 DB의 기존 성공 기록을 덮어쓰지 않습니다. 원천 행, 요청 URL, 키, 스택은 요약에 포함하지 않습니다. 관련 행의 검토는 정상 전체 반영을 막지 않으며 검토 수에 드러납니다. [집계와 상태 정의](../data-model.md)
+종료 결과에는 파싱 가능한 한 줄 `IMPORT_RESULT {…}`을 출력합니다. 객체 필드는 `runId`(미생성 시 null), `source`, `status`, `reason`(성공 시 null), `startedAt`, `finishedAt`, `received`, `inserted`, `updated`, `unchanged`, `duplicates`, `reviewed`, `failedPages`, `lastSuccessfulAt`, `pages`, `apiCalls`입니다. `pages`는 적재한 페이지 수, `apiCalls`는 재시도와 첫 페이지 재확인을 포함한 요청 시도 수입니다. 실행 전 실패의 시각과 DB에서 확인할 수 없는 값은 null을 허용합니다. `status`는 `SUCCEEDED`, `FAILED`, `UNKNOWN`으로 구분합니다. `UNKNOWN`은 커밋 여부 미확인이며 DB의 기존 성공 기록을 덮어쓰지 않습니다. 요약에는 실행 집계와 식별자만 포함합니다. [집계와 상태 정의](../data-model.md)

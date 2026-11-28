@@ -40,3 +40,16 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+springBoot {
+    mainClass = "com.parkpredict.api.ParkPredictApiApplication"
+}
+
+tasks.register<JavaExec>("importParking") {
+    group = "application"
+    description = "Import the national parking catalog once"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.parkpredict.api.importer.ImportCommand"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    args("--execute-parking-import")
+}

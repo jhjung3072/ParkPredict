@@ -1,0 +1,11 @@
+{
+  "header": {"resultCode": "00", "resultMsg": "NORMAL_SERVICE"},
+  "body": {"pageNo": 1, "numOfRows": 2, "totalCount": 3, "items": {"item": [
+    {"prkplceNo":"0001", "prkplceNm":"검증용 주차장 A", "prkplceSe":"공영", "prkplceType":"노외",
+     "rdnmadr":"검증용 주소", "prkcmprt":"0", "latitude":"37.5665", "longitude":"126.9780",
+     "parkingchrgeInfo":"유료", "basicTime":"30", "basicCharge":"0", "addUnitCharge":"",
+     "weekdayOperColseHhmm":"18:00", "referenceDate":"2025-01-02", "insttCode":"001", "insttNm":"검증기관"},
+    {"prkplceNo":"0002", "prkplceNm":"검증용 주차장 B", "latitude":"0", "longitude":"0",
+     "parkingchrgeInfo":"무료", "referenceDate":"2025-01-02"}
+  ]}}
+}

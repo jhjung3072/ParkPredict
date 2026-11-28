@@ -7,11 +7,11 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 | 구분 | 현재 저장소에 적용 | 기능 단계에서 적용 예정 |
 | --- | --- | --- |
 | 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, ESLint | shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual |
-| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2 | 도메인 모듈, Querydsl 복합 검색, OpenAPI 계약 게시와 TypeScript 타입 생성 |
-| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | 기존 로컬 인프라에서 기능 검증 |
+| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2 | Querydsl 복합 검색, OpenAPI 계약 게시와 TypeScript 타입 생성, Spring Kafka 이벤트 분석 |
+| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | Kafka KRaft 로컬 구성과 Testcontainers 통합 검증 |
 | 테스트·개발 | JUnit, Testcontainers, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | Vitest, Playwright |
 
-현재 동작은 웹 시작 화면과 API 상태 확인, 로컬 데이터 인프라와 통합 테스트입니다. 이 문서의 주차장 수집·검색·요금·추천은 목표 설계입니다. [로컬 인프라](../engineering/local-infrastructure.md)
+현재 동작은 웹 시작 화면, API 상태 확인과 전국 기본정보 수동 Import입니다. 검색·요금·추천과 서울 현황은 목표 설계입니다. [로컬 인프라](../engineering/local-infrastructure.md) · [수동 Import](data-ingestion.md)
 
 ## 운영과 데이터 흐름
 
@@ -24,7 +24,7 @@ flowchart LR
     API --> Cache[(Redis 최신 스냅샷)]
     API -->|명시 현황 요청 및 유효 캐시 없음| Seoul[서울 OA-21709]
     Dev[개발자 수동 명령] --> Import[같은 API 코드의 일회성 Import]
-    Import --> Nationwide[전국 표준 API 또는 공식 파일]
+    Import --> Nationwide[전국 표준 API]
     Import --> DB
 ```
 
@@ -34,7 +34,9 @@ flowchart LR
 4. 추천은 거리, 예상 요금, 예정 구간 운영 여부와 요청 시점의 관측을 조합합니다. 사용자에게 관측과 계산의 기준 시각을 각각 표시합니다.
 5. 개발자가 명시적으로 실행하는 Import는 사용자 검색과 독립적으로 시작하고, 전체 범위 검사 후 결과를 반영한 뒤 종료합니다.
 
-현재 범위에서 제외하는 기술과 기능은 상시 서버·전용 워커, Scheduler, Spring Batch, Kafka, SSE 및 과거 주차 현황 저장·예측입니다. 서비스에는 AI나 LLM을 사용하지 않습니다. [운영 모델 ADR](../adr/0005-on-demand-parking-data.md)
+후속 기능은 검색·상세 조회·추천 클릭과 검색 조건에서 생긴 이벤트를 Apache Kafka로 처리합니다. 이벤트 분석은 필수 개발 범위이며 사용자 응답과 수동 Import는 브로커와 독립적입니다. [개발 로드맵](../engineering/roadmap.md)
+
+현재 범위에서 제외하는 기술과 기능은 상시 서버·전용 워커, Scheduler, Spring Batch, SSE 및 과거 주차 현황 저장·예측입니다. 서비스에는 AI나 LLM을 사용하지 않습니다. [운영 모델 ADR](../adr/0005-on-demand-parking-data.md)
 
 ## 공간과 시간 기준
 

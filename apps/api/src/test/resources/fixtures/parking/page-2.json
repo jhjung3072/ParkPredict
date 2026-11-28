@@ -1,0 +1,6 @@
+{
+  "header": {"resultCode": "00"},
+  "body": {"pageNo": 2, "numOfRows": 2, "totalCount": 3, "items": {"item": [
+    {"prkplceNo":"0003", "prkplceNm":"검증용 주차장 C", "latitude":"", "longitude":"", "lnmadr":"검증 주소"}
+  ]}}
+}

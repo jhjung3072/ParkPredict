@@ -18,7 +18,7 @@
 | 환경과 형태 | 로컬 Windows와 기존 Linux CI. 같은 API 코드에서 실행되는 비웹 일회성 CLI |
 | 테스트 | JUnit, 로컬 HTTP 대역, 독립 PostGIS Testcontainers. 실제 승인 키 검증은 개발자 수동 Smoke |
 | 성능 기준 | 연속 페이지 입력을 메모리에 전부 유지하지 않음. 페이지 반복과 타임아웃에 유한한 종료 조건. 네트워크 대기에는 DB 트랜잭션 없음 |
-| 범위 | 전국 표준 기본정보 1개 원천. 정식 응답·페이지 상한·CRS 확인은 [연구](research.md)의 구현 선행 조건 |
+| 범위 | 전국 표준 기본정보 1개 원천. 승인 응답으로 검증한 페이지 크기는 1,000행이며 원천 CRS 미확인 좌표는 별도 보류 |
 
 ## 헌법 검토
 
@@ -35,15 +35,15 @@
 | 설계 | [data-model.md](data-model.md), [CLI 계약](contracts/import-cli.md), [quickstart.md](quickstart.md) |
 | 작업 분해 | [tasks.md](tasks.md) |
 
-예정 경로는 `apps/api/src/main/java/com/parkpredict/api/{parking,importer}`, `apps/api/src/main/resources/application-import.yml`, `apps/api/src/main/resources/db/migration/V2__create_parking_import_tables.sql`, 대응하는 `apps/api/src/test/java/com/parkpredict/api/importer`와 `apps/api/src/test/resources/fixtures/parking`입니다. 루트 `package.json`, `scripts/gradle.mjs`, `.env.example`과 `apps/api/build.gradle.kts`에는 후속 구현 시 명시 CLI만 연결합니다.
+구현 경로는 `apps/api/src/main/java/com/parkpredict/api/{parking,importer}`, `apps/api/src/main/resources/application-import.yml`, `apps/api/src/main/resources/db/migration/V2__create_parking_import_tables.sql`, 대응하는 `apps/api/src/test/java/com/parkpredict/api/importer`와 `apps/api/src/test/resources/fixtures/parking`입니다. 루트 `package.json`, `scripts/gradle.mjs`, `.env.example`과 `apps/api/build.gradle.kts`에서 명시 CLI를 연결합니다.
 
 ## 구현 순서와 오류 처리
 
 1. 기존 Wrapper 선택과 루트 환경 로딩을 재사용합니다. `data:import`는 전용 Gradle 실행 경로에서 비웹 모드와 Import 프로파일·명시 실행 표시를 함께 사용합니다. 기존 `local` 웹 실행과 분리해 Redis가 없어도 실행합니다. 명시 표시 없이 Import 프로파일만 요청하면 실패하고 수집하지 않습니다. 인증키 및 원천 계약 사전 검사 실패에도 네트워크 호출 없음이 수용 기준입니다.
 2. V2와 JPA 읽기 모델, 임시 영역·잠금·게시를 소유하는 JDBC 경계를 준비합니다. 기존 Flyway V1과 `ddl-auto=validate`를 유지합니다. 같은 원천의 동시 실행은 비차단 세션 잠금으로 막고 실제 연결을 닫을 때까지 소유합니다.
-3. HTTP Client는 페이지 크기 후보 100, 연결 3초·응답 10초·일시 오류 또는 타임아웃에 추가 최대 2회와 지수 백오프를 초기 검증값으로 둡니다. 인증·잘못된 본문·한도 오류는 재시도 없이 중단하며 한도 재개는 개발자가 판단합니다. 전국 Import에서는 시설 검색 필터 없이 요청합니다. 알려진 예산과 기대 총 페이지 안에서만 요청하고 한도 도달 전 완전한 범위를 다 받지 못하면 실패입니다. 동일 번호·페이지 헤더를 제외한 행 지문 반복, 페이지 번호/크기/수신수 불일치와 총건수 변경을 검증합니다. 제공처가 정상 빈 범위로 확인한 경우만 0행 성공을 허용하며 기존 시설은 보존합니다. 계속 바뀌는 원천에서 페이지 순서와 완전성을 보장할 수 없으면 전량 게시를 비활성화합니다.
-4. 각 페이지는 임시 영역에서 식별·값·좌표·기준일을 정규화합니다. 행 오류는 별도 집계하고 구조적 페이지 오류는 실행 실패입니다. `importer`가 최종 트랜잭션을 시작하고, 같은 전용 세션에서 `parking`의 게시 경계인 `ParkingCatalogPublisher`를 호출합니다. 게시 경계가 최신행을 비교하여 시설을 반영하고 집계를 돌려주면 `importer`가 완료 이력을 기록하고 함께 커밋합니다. 커밋이 불명확할 때는 같은 실행 ID를 재조회합니다. 시설 누락으로 삭제 또는 비활성화하지 않습니다.
-5. CLI는 요약 한 줄과 종료 상태를 반환하고 컨텍스트·연결을 닫습니다. 검증된 이전 성공과 이번 실패를 구분합니다. 로컬 성능은 행·페이지 수, 시간, 최대 메모리와 트랜잭션 대기 시간으로 기록하고 입증 전 성능 수치를 약속하지 않습니다.
+3. HTTP Client는 페이지 크기 1,000, 연결 3초, 응답 10초를 사용합니다. 일시 오류나 타임아웃은 250ms와 500ms 간격으로 최대 두 번 더 시도합니다. 인증·잘못된 본문·한도 오류는 즉시 중단합니다. 검색 필터 없이 페이지를 최대 100개 읽으며 복수 페이지이면 첫 페이지를 다시 확인합니다. 페이지 번호·크기·행 수·총건수 불일치, 반복 행 집합 또는 첫 페이지 재확인 불일치가 감지되면 게시하지 않습니다. 정상으로 확인한 0행은 기존 시설을 보존합니다. 제공처가 고정 스냅샷을 명시하지 않아 모든 중간 변경을 검출한다는 보장은 없습니다.
+4. 각 페이지를 정규화하고 JDBC 배치로 임시 영역에 적재합니다. 행 오류는 별도 집계하고 구조적 페이지 오류는 실행 실패입니다. `importer`는 같은 전용 세션에서 `ParkingCatalogPublisher`의 집합 단위 Upsert와 완료 이력을 함께 커밋합니다. 커밋이 불명확할 때는 같은 실행 ID를 재조회합니다. 누락된 시설은 유지합니다.
+5. CLI는 요약 한 줄과 종료 상태를 반환하고 컨텍스트·연결을 닫습니다. 검증된 이전 성공과 이번 실패를 구분합니다. 승인 Smoke에서는 행·페이지 수와 명령 및 실행 이력의 소요 시간을 측정합니다.
 
 ## 테스트 설계
 

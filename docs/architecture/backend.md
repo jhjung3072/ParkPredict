@@ -23,7 +23,9 @@ flowchart LR
 | `recommendation` | 후보를 일괄 조회하고 순수 정렬·점수·설명 구성 | 필요한 단면 조회 후 계산. 명시적으로 허용한 현황 조회만 위임 |
 | 외부 경계 | 원천별 Client를 `importer` 또는 `availability` 내부에 배치. 공통 전송·실패 변환이 실제 반복될 때만 공유 | 타임아웃과 제한된 재시도. URL과 자격증명 비노출 |
 
-첫 기능은 `importer`와 `parking`만 구현 계획에 포함합니다. Controller는 HTTP 입력 검증·상태·응답, Service는 흐름과 규칙, Repository는 영속 읽기·쓰기, Entity는 데이터 정합성을 담당합니다. 내부 DTO, REST DTO, 원천 DTO를 경계에서 각각 변환합니다. Client는 제공처 전송과 응답 해석을 맡고 도메인 Entity를 직접 만들지 않습니다. 단계별 복합 검색 방식은 [DB 설계](database.md)에 있습니다.
+첫 기능은 `importer`와 `parking`에 수동 Import와 시설 읽기 경계를 구현합니다. Controller는 HTTP 입력 검증·상태·응답, Service는 흐름과 규칙, Repository는 영속 읽기·쓰기, Entity는 데이터 정합성을 담당합니다. 내부 DTO, REST DTO, 원천 DTO를 경계에서 각각 변환합니다. Client는 제공처 전송과 응답 해석을 맡고 도메인 Entity를 직접 만들지 않습니다. 단계별 복합 검색 방식은 [DB 설계](database.md)에 있습니다.
+
+필수 후속 Kafka 기능의 Spring Kafka Producer는 사용자 행동 이벤트를 비동기로 발행하고 Consumer는 인기 시설과 검색 지역 집계를 갱신합니다. 브로커 장애가 검색·요금·현황 응답을 지연시키지 않도록 전송과 실패 처리를 분리합니다. 전달 보장, 중복 처리와 이벤트에 허용할 필드는 후속 명세에서 확정합니다. [개발 로드맵](../engineering/roadmap.md)
 
 ## 예상 요금
 

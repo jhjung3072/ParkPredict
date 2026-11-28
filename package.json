@@ -10,6 +10,7 @@
     "dev": "concurrently --names web,api --kill-others \"pnpm dev:web\" \"pnpm dev:api\"",
     "dev:web": "pnpm --filter web dev",
     "dev:api": "node scripts/gradle.mjs bootRun",
+    "data:import": "node scripts/gradle.mjs importParking",
     "infra:up": "docker compose up --wait --wait-timeout 180",
     "infra:down": "docker compose down",
     "infra:stop": "docker compose stop",

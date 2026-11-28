@@ -9,7 +9,6 @@
 ## 개발 예정 기능
 
 - 지도 기반 주변 주차장 탐색
-- 전국 주차장 기본정보 수동 Import
 - 서울 시영주차장 현황 온디맨드 조회 및 최신성 표시
 - 주차 요금 조회 및 예상 비용 계산
 - 거리·예상 요금·운영 여부·현재 현황을 고려한 추천과 비교
@@ -24,6 +23,8 @@
 | 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
 
 웹의 shadcn/ui, Kakao Maps JavaScript SDK, TanStack Query, Zustand, TanStack Virtual, Vitest, Playwright와 API의 Querydsl·OpenAPI는 적용 예정입니다. GitHub Actions는 Quality Gate에 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
+
+Apache Kafka는 주차장 탐색 이벤트 분석을 위해 구현과 통합 검증까지 완료해야 하는 필수 후속 기능입니다. 로컬 수동 Import는 PostgreSQL·PostGIS에서 독립적으로 실행합니다. [개발 로드맵](docs/engineering/roadmap.md)
 
 ## 모노레포 구조
 
@@ -84,7 +85,16 @@ pnpm dev:api
 
 API 명령은 루트 `.env`를 읽고 Spring `local` 프로파일로 `apps/api`의 Gradle Wrapper를 실행합니다.
 
-전국 기본정보를 갱신하는 `pnpm data:import`는 구현 예정입니다. 일반 앱 기동과 서울 현황 조회는 별개 흐름입니다. [수동 실행과 현황 조회 설계](docs/architecture/data-ingestion.md)
+### 전국 주차장 기본정보 갱신
+
+공공데이터포털에서 전국주차장정보표준데이터 활용 승인을 받고 루트 `.env`에 `PUBLIC_DATA_SERVICE_KEY`를 설정합니다. 저장소 루트에서 PostgreSQL을 시작하고 Import를 실행합니다. Redis와 웹·API 서버는 Import에 필요하지 않습니다. [전국주차장정보표준데이터](https://www.data.go.kr/data/15012896/standard.do)
+
+```sh
+docker compose up --wait --wait-timeout 180 postgres
+pnpm data:import
+```
+
+성공하면 `IMPORT_RESULT`에서 `SUCCEEDED`와 신규·갱신·유지 건수를 확인할 수 있습니다. 원천 좌표계가 확인되지 않은 좌표는 공간 검색에서 보류합니다. [Import 검증 절차](specs/001-import-parking-basics/quickstart.md)
 
 ## 검증
 
@@ -123,3 +133,5 @@ GitHub Spec Kit v1.4.5는 Codex Skills와 PowerShell 스크립트를 사용합�
 STEP 1에서 모노레포, Next.js 시작 페이지, Spring Boot 애플리케이션과 Actuator 상태 확인 경로를 구성했습니다. STEP 2에서 명세 기반 워크플로, 로컬 검증과 GitHub Actions Quality Gate 정의를 추가했습니다. STEP 3에서 로컬 데이터 인프라, Flyway 초기 마이그레이션과 Testcontainers 통합 테스트를 구성했습니다. STEP 4에서 공공데이터 제공 범위와 서울 공개 샘플을 조사하고 서비스 요구사항, MVP 출시 조건과 첫 기능 명세를 작성했습니다. [데이터 소스](docs/research/parking-data-sources.md) · [MVP 범위](docs/requirements/mvp-scope.md)
 
 STEP 5에서 수동 Import와 온디맨드 현황을 기준으로 요구사항·구조·계약을 개정하고 첫 Import의 구현 계획을 준비했습니다. [MVP 출시 조건](docs/requirements/mvp-scope.md) · [첫 기능 계획](specs/001-import-parking-basics/plan.md)
+
+STEP 6에서는 명시적 전국 기본정보 Import, 영속 데이터 제약, 원자적 게시와 실패 검증을 구현했습니다. [Import와 현황 흐름](docs/architecture/data-ingestion.md)

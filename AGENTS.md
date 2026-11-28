@@ -5,6 +5,7 @@ ParkPredict는 공공데이터를 활용해 주차장 탐색, 예상 요금, 현
 - `apps/web`은 Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4를 사용합니다. 웹 의존성은 Node.js 24와 pnpm 10 Workspace로 관리합니다.
 - `apps/api`는 Java 25, Spring Boot 4, Spring MVC, Actuator, Bean Validation, JUnit을 사용합니다. 실행과 빌드에는 Gradle Wrapper를 사용합니다.
 - 로컬 API는 Docker Compose의 PostgreSQL·PostGIS와 Redis에 연결합니다. API 통합 테스트는 Docker Engine에서 Testcontainers를 사용합니다. [로컬 인프라](docs/engineering/local-infrastructure.md)
+- Apache Kafka 기반 탐색 이벤트 분석은 구현과 통합 검증이 필요한 필수 후속 기능입니다. 사용자의 검색·요금·현황 요청과 수동 Import는 브로커 상태와 독립적으로 동작해야 합니다. [개발 로드맵](docs/engineering/roadmap.md)
 
 ## 시작과 탐색
 
@@ -18,6 +19,7 @@ ParkPredict는 공공데이터를 활용해 주차장 탐색, 예상 요금, 현
 - 기존 패턴을 우선 사용합니다. 동작이나 계약 변경 시 해당 문서를 갱신합니다. 관련 없는 리팩터링은 범위에서 제외합니다.
 - [Quality Gate](docs/engineering/quality-gates.md)에서 영향 범위에 맞는 검사를 선택합니다. 실패한 명령과 관련 로그를 확인해 최소 범위를 수정하고 재검증합니다. 동일 문제의 수정과 재검증은 최대 3회 진행한 뒤 남은 원인과 영향을 보고합니다.
 - 비밀 값과 개인정보는 저장소, 문서, 로그, 외부 도구 입력에서 제외합니다. 환경변수 예시는 임의 값만 사용합니다.
+- 주요 기능의 실제 기술 문제, 의사결정, 측정 결과와 면접 기록은 Git 제외 경로인 `.portfolio-local/`에만 보관합니다. 관찰한 문제와 테스트로 유도한 실패를 구분하고 측정값은 실제 결과만 사용합니다. 서비스 아키텍처와 기술 결정은 기존 공개 문서나 ADR에 기록합니다.
 
 ## 승인과 완료
 

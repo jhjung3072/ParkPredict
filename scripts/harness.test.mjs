@@ -95,13 +95,14 @@ test("nested Git, nested workspace lockfiles and tracked private files are detec
   writeFileSync(join(directory, "packages/example/.git"), "gitdir: fixture");
   writeFileSync(join(directory, "packages/example/pnpm-lock.yaml"), "");
   const trackedFiles = () => ["apps/web/.env.local", ".env", ".codex/auth.json",
-    "apps/api/src/main/resources/application-local-secrets.yml"];
+    "apps/api/src/main/resources/application-local-secrets.yml", ".portfolio-local/benchmarks/README.md"];
 
   assert.deepEqual(checkArchitecture(directory, { trackedFiles }), [
     "Nested Git metadata: packages/example/.git",
     "Nested workspace lockfile: packages/example/pnpm-lock.yaml",
     "Private file tracked by Git: .codex/auth.json",
     "Private file tracked by Git: .env",
+    "Private file tracked by Git: .portfolio-local/benchmarks/README.md",
     "Private file tracked by Git: apps/api/src/main/resources/application-local-secrets.yml",
     "Private file tracked by Git: apps/web/.env.local",
   ]);

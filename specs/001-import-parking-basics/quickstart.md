@@ -1,6 +1,6 @@
 # 수동 Import 검증 순서
 
-이 문서는 **구현 이후** 실행할 절차를 정의합니다. 현재 동작하는 명령은 인프라와 기존 Harness이며 `pnpm data:import`는 구현 예정입니다.
+저장소 루트에서 자동화 검증과 승인 키를 쓰는 수동 실행을 각각 수행합니다.
 
 ## 자동화 검증
 
@@ -12,8 +12,16 @@
 ## 승인 키를 사용하는 수동 Smoke
 
 1. [공식 전국 표준데이터](https://www.data.go.kr/data/15012896/standard.do)에서 활용을 신청하고 `.env`에 `PUBLIC_DATA_SERVICE_KEY`를 설정합니다. 키 값은 터미널 출력·명령 인자·저장소에 남기지 않습니다.
-2. 읽기 전용 요청으로 작은 범위의 1~2페이지를 확인합니다. 보안 경로, 성공 envelope, 전체 건수 키, 유효 페이지 크기, 페이지 순서·중복, 타입·빈값·공식 매핑, CRS, 오류 본문과 쿼터를 기록합니다. 필요할 때만 공급처에 순서·완전성 계약을 추가 확인합니다. 이번 설계 단계에는 실행하지 않았습니다.
-3. 검증된 계약이 반영되면 `pnpm infra:up` 후 저장소 루트에서 최초 `pnpm data:import`를 명시적으로 실행합니다. 완료 결과, 해당 고정 키의 시설 수와 좌표, 반복 실행의 동일 내부 ID를 확인합니다. 실키 부담이 있는 경우 재실행·실패 검증은 고정 fixture로 수행합니다. 부분 실패 유도는 운영 원천을 사용하지 않습니다.
-4. 정상 서버 시작에서 Import가 발생하지 않고, `pnpm data:import` 명령이 작업 후 종료하는지 확인합니다. [CLI 계약](contracts/import-cli.md)
+2. 개발계정의 남은 한도와 [승인 응답 계약](../../docs/research/parking-data-sources.md#a-전국주차장정보표준데이터)을 확인합니다. 제공기관이 해당 원천의 WGS84를 명시적으로 확인한 경우에만 `.env`에서 `PUBLIC_DATA_WGS84_CONFIRMED=true`를 설정합니다.
+3. 아래 명령으로 PostgreSQL을 시작하고 Import를 실행합니다.
+
+   ```sh
+   docker compose up --wait --wait-timeout 180 postgres
+   pnpm data:import
+   ```
+
+4. 종료 코드 0 및 `IMPORT_RESULT` 상태 `SUCCEEDED`를 확인합니다. PostgreSQL의 `parkpredict.import_run` 집계와 `parkpredict.parking_lot`의 시설 수·좌표 상태를 대조합니다. 안정 ID, 재실행과 실패 검증은 고정 fixture로 수행합니다. [CLI 계약](contracts/import-cli.md)
+
+2026-11-28 승인 키 검증에서 HTTPS JSON, 페이지 처리와 PostgreSQL 최초 게시가 성공했습니다. 공식 문서에서 원천 CRS를 확인하지 못해 해당 좌표를 보류했습니다. EPSG:4326 저장과 조회는 독립 PostGIS에서 검증했습니다.
 
 정식 키가 없을 때는 2~3단계를 차단 상태로 기록합니다. STEP 4의 공개 미리보기는 실제 성공 API 응답을 대체하지 않습니다.

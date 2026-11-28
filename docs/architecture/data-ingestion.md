@@ -2,7 +2,7 @@
 
 ## 전국 기본정보 수동 Import
 
-예정 명령은 `pnpm data:import`입니다. 기존 Spring Boot 코드와 Gradle Wrapper를 공유하는 비웹 일회성 실행으로 설계합니다. 명령과 Import 전용 모드가 함께 지정되어야 실행하며, 일반 애플리케이션 시작과 테스트 컨텍스트에서 자동 실행하지 않습니다. 공개 REST 진입점이나 예약 실행은 두지 않습니다. [CLI 계약](../../specs/001-import-parking-basics/contracts/import-cli.md)
+`pnpm data:import`는 기존 Spring Boot 코드와 Gradle Wrapper를 공유하는 비웹 일회성 명령입니다. 명시 실행 인자와 Import 전용 모드를 확인하므로 일반 애플리케이션이나 테스트 컨텍스트 시작 시 수집하지 않습니다. [CLI 계약](../../specs/001-import-parking-basics/contracts/import-cli.md)
 
 ```mermaid
 sequenceDiagram
@@ -17,6 +17,7 @@ sequenceDiagram
         E-->>I: 원천 응답
         I->>P: 검증과 정규화 후 임시 영역에 저장
     end
+    I->>E: 복수 페이지일 때 첫 페이지 재확인
     alt 모든 페이지가 완전함
         I->>P: 최신값 upsert 및 완료 기록을 함께 커밋
         I-->>D: 요약 출력과 종료
@@ -27,8 +28,8 @@ sequenceDiagram
 ```
 
 - 한 원천의 중복 실행은 PostgreSQL 세션 advisory lock으로 여러 프로세스에서 차단합니다. 잠금, 임시 테이블, 게시를 동일 전용 물리 연결에서 수행합니다. 페이지는 짧은 트랜잭션에 적재하고 네트워크 대기 중에는 트랜잭션을 열어두지 않습니다. 검증을 통과한 경우에만 마지막 트랜잭션에서 공개 기본정보와 성공 기록을 함께 커밋합니다.
-- 부분 자료·반복 페이지·총건수 변경으로 완전성을 확인할 수 없으면 기존 자료를 유지합니다. 정상 판본에 없는 시설도 자동 비활성화하거나 삭제하지 않습니다. 동시 실행은 대기시키지 않고 종료하며 실패 세부 기준은 [실행 계획](../../specs/001-import-parking-basics/plan.md)에 있습니다.
-- 전국 원천 API는 `PUBLIC_DATA_SERVICE_KEY`의 승인 키가 있어야 실제 계약을 고정할 수 있습니다. 초기 파일 대안은 공식 CSV의 출처·기준일·인코딩·헤더·범위를 검증하여 명시적으로 불러오는 방식입니다. 포털의 그리드 다운로드는 5만 건으로 제한되므로 확인한 표본을 전국 전체 완료로 처리하지 않습니다. 파일 모드는 첫 기능의 필수 구현에 포함하지 않습니다. [전국 표준 포털](https://www.data.go.kr/data/15012896/standard.do) · [API 조사](../research/parking-data-sources.md)
+- 부분 자료, 반복 페이지, 건수 변경이나 첫 페이지 재조회 불일치가 감지되면 기존 자료를 유지합니다. 정상 판본에 빠진 시설도 유지합니다. 이 검사는 원천이 안정된 동안의 전체 범위를 검증하며 제공처는 스냅샷을 보장한다고 명시하지 않습니다. [실행 계획](../../specs/001-import-parking-basics/plan.md)
+- 전국 원천 API에는 `PUBLIC_DATA_SERVICE_KEY` 승인 키가 필요합니다. 1,000행 단위 요청과 최종 부분 페이지를 승인 응답으로 확인했습니다. 파일 Import는 향후 공식 CSV의 출처·기준일·인코딩·헤더·범위를 검증한 뒤 별도로 검토합니다. [전국 표준 포털](https://www.data.go.kr/data/15012896/standard.do) · [API 조사](../research/parking-data-sources.md)
 
 ## 서울 온디맨드 현황
 

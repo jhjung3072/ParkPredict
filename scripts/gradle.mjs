@@ -3,8 +3,8 @@ import { constants } from "node:os";
 import { loadEnvFile } from "node:process";
 
 const task = process.argv[2];
-if (process.argv.length !== 3 || !["bootRun", "build", "test"].includes(task)) {
-  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test>");
+if (process.argv.length !== 3 || !["bootRun", "build", "test", "importParking"].includes(task)) {
+  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test|importParking>");
   process.exit(1);
 }
 
@@ -12,7 +12,8 @@ const windows = process.platform === "win32";
 const command = windows ? (process.env.ComSpec || "cmd.exe") : "/bin/sh";
 const wrapper = windows ? ["/d", "/c", "gradlew.bat"] : ["./gradlew"];
 const development = task === "bootRun";
-if (development) {
+const importing = task === "importParking";
+if (development || importing) {
   try {
     loadEnvFile(new URL("../.env", import.meta.url));
   } catch (error) {
@@ -21,6 +22,8 @@ if (development) {
       process.exit(1);
     }
   }
+}
+if (development) {
   const missing = ["POSTGRES_PASSWORD", "REDIS_PASSWORD"].filter((name) => !process.env[name]?.trim());
   if (missing.length) {
     console.error(`필수 환경변수 ${missing.join(", ")}를 설정하세요. 루트의 .env.example을 참고하세요.`);
@@ -30,7 +33,7 @@ if (development) {
 }
 
 // 개발 JVM을 이 명령의 프로세스 트리 안에서 실행한다.
-const options = development ? ["--no-daemon"] : [];
+const options = development || importing ? ["--no-daemon"] : [];
 const gradle = spawn(command, [...wrapper, ...options, task], {
   cwd: new URL("../apps/api/", import.meta.url),
   stdio: "inherit",

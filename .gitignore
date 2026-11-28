@@ -63,3 +63,6 @@ application-secret*.properties
 /.agents/**/auth.json
 /.agents/**/credentials.json
 /.agents/**/.credentials.json
+
+# Private portfolio and interview preparation
+/.portfolio-local/

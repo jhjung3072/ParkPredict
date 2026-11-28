@@ -12,6 +12,7 @@
 | 저장 구조와 외부 연동 | [ERD·공간 검색](architecture/database.md), [수동 Import·온디맨드 현황](architecture/data-ingestion.md), [REST 계약](api/overview.md) |
 | 공공 API와 지도 제공 범위 | [주차 데이터 소스](research/parking-data-sources.md), [데이터 타당성](research/data-feasibility.md), [카카오맵](research/kakao-maps.md) |
 | 서비스 요구사항과 출시 조건 | [서비스 요구사항](requirements/product-requirements.md), [MVP 범위](requirements/mvp-scope.md) |
+| 기능 제공 순서와 필수 후속 작업 | [개발 로드맵](engineering/roadmap.md) |
 | 첫 기능 설계 | [수동 Import 명세](../specs/001-import-parking-basics/spec.md), [계획](../specs/001-import-parking-basics/plan.md), [작업 목록](../specs/001-import-parking-basics/tasks.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |

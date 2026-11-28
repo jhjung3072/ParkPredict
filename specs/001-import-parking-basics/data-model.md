@@ -57,15 +57,17 @@ DB는 enum 집합·비음수 범위·JSON 객체 및 좌표 상태/값의 관계
 | `latitude`, `longitude` | `location`, `location_status`. 입력은 위도·경도 필드이며 점은 경도·위도 순. CRS 미검증이면 주소와 상태만 게시 |
 | `operDay`, `weekdayOperOpenHhmm`, `weekdayOperColseHhmm`, `satOperOperOpenHhmm`, `satOperCloseHhmm`, `holidayOperOpenHhmm`, `holidayCloseOpenHhmm` | `operating_hours`의 요일·평일·토요일·공휴일 필드. 오탈자를 포함한 공식 키로 읽음 |
 | `parkingchrgeInfo`, `basicTime`, `basicCharge`, `addUnitTime`, `addUnitCharge`, `dayCmmtktAdjTime`, `dayCmmtkt`, `monthCmmtkt`, `metpay` | `fee_type`과 `fee_terms`. 1일권 적용 시간·금액과 월 정기권을 독립 필드로 보존 |
-| `institutionNm`, `instt_code`, `instt_nm`, `referenceDate` | `manager_name`, `provider_code`, `provider_name`, `reference_date` |
+| `institutionNm`, `insttCode`, `insttNm`, `referenceDate` | `manager_name`, `provider_code`, `provider_name`, `reference_date`. 제공기관 필드는 승인 JSON 명칭을 사용 |
 | `feedingSe`, `enforceSe`, `spcmnt`, `phoneNumber`, `pwdbsPpkZoneYn` | 첫 검색·요금에 필요한 범위를 넘거나 자유문장인 항목. 첫 기능에서 게시하지 않음 |
 
 [공식 필드 조사](../../docs/research/parking-data-sources.md#a-전국주차장정보표준데이터)
 
 ## 판본, 임시 영역과 집계
 
-전용 DB 세션에 임시 영역을 두어 페이지·행 순서와 정규화 후보, 검토 분류, 정규화 값 비교에 필요한 fingerprint를 보존합니다. 세션 종료 시 폐기하며 원천 전체 응답을 별도 영속 저장하지 않습니다. 게시 전에 반복 페이지나 총수 불일치를 실패 처리합니다. 원천이 명시한 정렬 기준 또는 안정 식별 조건이 확인될 때까지 성공 판정을 열지 않습니다.
+전용 DB 세션의 임시 영역에는 행 순서와 정규화 후보, 검토 분류를 저장합니다. 세션 종료 시 폐기하며 원천 전체 응답은 영속화하지 않습니다. 게시 전 전체 행 수, 각 페이지 지문과 첫 페이지 재조회를 확인합니다. 안정 식별자로 `prkplceNo`를 사용하며 원천 정렬·스냅샷 보장 한계는 [연구](research.md)에 기록합니다.
 
 같은 외부 ID 후보의 처리 후보는 최신의 확인된 기준일로 좁힙니다. 같은 기준일에 정규화 값이 다르면 판정 불가로 두고 그 시설의 기존 값을 유지합니다. 신규 무기준일 행은 유효 기본 필드가 있으면 게시할 수 있습니다. 기존 값은 더 최신의 확인된 날짜가 있는 완전 자료로만 갱신하며 먼저 게시된 날짜 없는 값은 확인 날짜를 갖춘 행으로 교체할 수 있습니다. 동일 판본은 무변경, 오래된 행도 유지로 집계합니다. 최신 행의 확인되지 않은 필드는 새 기준일의 미확인 상태를 반영하며 과거 필드와 섞지 않습니다.
+
+원천 CRS가 확인된 뒤에는 다른 정규화 필드가 모두 같은 판본의 `UNVERIFIED_CRS`만 검증된 `VALID`로 갱신할 수 있습니다. Geometry 생성은 국내 예상 범위의 경도 123–133도, 위도 32–40도를 확인한 뒤 경도·위도 순으로 적용합니다.
 
 완전한 실행에서는 수신 행을 추가, 갱신, 유지, 중복, 검토 중 한 집합에만 넣습니다. 원천 내 동일 후보 중 대표 외의 복제 행은 중복, 판정 불가·식별 불가 행은 검토로 기록합니다. 좌표 등 일부 필드만 누락된 유효 게시 행은 게시 결과에 따라 추가·갱신·유지로 분류하고 좌표 상태를 별도로 기록합니다. 구조적 페이지 실패는 성공 분류 합계에 합산하지 않습니다. 공개 시설 게시와 실행 성공 상태를 같은 트랜잭션에 넣습니다.

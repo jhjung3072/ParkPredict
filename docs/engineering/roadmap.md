@@ -1,0 +1,13 @@
+# 개발 로드맵
+
+1. 전국 기본정보를 Windows 로컬에서 명시적으로 가져오고 게시합니다. [첫 Import](../../specs/001-import-parking-basics/spec.md)
+2. 공간 검색, 지도·목록 연동 및 시설·요금 조회를 구현합니다. [MVP 범위](../requirements/mvp-scope.md)
+3. 비용 또는 거리로 추천·비교를 제공하고, 서울 키와 시설 매핑을 검증한 뒤 현황을 요청 시 조회합니다. [온디맨드 현황](../architecture/data-ingestion.md)
+4. Apache Kafka 기반 이벤트 분석 기능을 구현하고 검증합니다. 사용자 검색·상세 조회·추천 결과 클릭·검색 조건 이벤트를 비동기로 처리해 인기 주차장과 검색 지역을 집계하고 탐색 분석 대시보드에 표시합니다.
+
+## Apache Kafka 완료 조건
+
+- KRaft 모드 Docker Compose 구성과 Spring Kafka Producer·Consumer를 통합합니다. 로컬 Windows에서 필요할 때 Kafka를 실행합니다. Import의 실행과 게시 트랜잭션은 브로커를 사용하지 않습니다.
+- Consumer Group과 Partition 기준, Offset 커밋 시점, 중복 처리 방지, Retry, Dead Letter Topic과 Consumer Lag 모니터링을 구성합니다. 이벤트 유실 허용 범위, 전달 보장 및 멱등성 정책은 기능 명세에서 결정합니다.
+- 허용된 검색 조건과 식별자만 이벤트에 담습니다. 실제 사용자 데이터와 테스트·부하 검증용 자료를 구분하고 불필요한 개인정보를 수집하지 않습니다.
+- Testcontainers로 발행·소비·집계, 재시도·DLT, 중복 이벤트, 브로커 장애 시 기본 검색·요금·서울 현황 요청의 독립적 처리와 복구를 검증합니다.
