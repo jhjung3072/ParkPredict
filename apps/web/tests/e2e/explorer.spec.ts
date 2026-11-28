@@ -3,6 +3,11 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { alpha, beta, extra, fixtureDetail, fixturePage } from "../fixtures/parking";
 
 const parkingPath = "/api/v1/parking-lots";
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "parkpredict-map", value: "kakao", url: baseURL! }]);
+  await page.route("https://dapi.kakao.com/**", (route) => route.abort());
+});
+
 async function mock(page: Page, override?: (route: Route, url: URL) => Promise<boolean>) {
   await page.route((url) => url.pathname === parkingPath || url.pathname.startsWith(parkingPath + "/"), async (route) => {
     const url = new URL(route.request().url());
@@ -96,6 +101,7 @@ test("모바일 상세 시트, 포커스 복원, 지도 전환과 가로 넘침"
   await page.setViewportSize({ width: 360, height: 800 });
   await mock(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(search(page)).toBeVisible();
   const facility = result(page, beta.name);
   await facility.click();
@@ -198,6 +204,7 @@ test("대표 다크·라이트 및 모바일 상세의 WCAG AA 자동 검사", a
   await page.getByRole("button", { name: "라이트 모드로 전환" }).click();
   await verify();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await result(page, beta.name).click();
   await expect(page.getByRole("dialog", { name: "주차장 상세" })).toBeVisible();
   await verify();

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Providers } from "./providers";
 import type { Theme } from "@/features/theme-switch/theme";
+import { mapPreferenceCookie, readMapPreference } from "@/shared/lib/map-preference";
 import "./globals.css";
 import "./workspace.css";
 
@@ -15,6 +16,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const store = await cookies();
   const theme: Theme = store.get("parkpredict-theme")?.value === "light" ? "light" : "dark";
   return <html lang="ko" data-theme={theme}><body>
-    <Providers initialTheme={theme}>{children}</Providers>
+    <Providers initialTheme={theme} initialMapPreference={readMapPreference(store.get(mapPreferenceCookie)?.value)}>{children}</Providers>
   </body></html>;
 }

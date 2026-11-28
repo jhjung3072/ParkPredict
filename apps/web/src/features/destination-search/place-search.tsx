@@ -15,7 +15,8 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
   const [page, setPage] = useState(1);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
-  const query = useQuery(placesOptions(term, page, open));
+  const [submission, setSubmission] = useState(0);
+  const query = useQuery(placesOptions(term, page, open, `${id}:${submission}`));
   const items = query.data?.items ?? [];
   const expanded = open && items.length > 0;
   const listId = id + "-options";
@@ -30,18 +31,25 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
     if (!value || composing.current) return;
     setActive(-1);
     setTerm(value);
-    if (open && value === term && page === 1 && query.isError) void query.refetch();
+    setSubmission((value) => value + 1);
     setPage(1);
     setOpen(true);
   }
 
   function choose(place: Place) {
-    setDraft(place.name);
+    setDraft("");
     setOpen(false);
     setTerm("");
     setActive(-1);
     onChoose(place);
     input.current?.focus({ preventScroll: true });
+  }
+
+  function navigate(next: number) {
+    setActive(-1);
+    setPage(next);
+    setSubmission((value) => value + 1);
+    input.current?.focus();
   }
 
   function keys(event: KeyboardEvent<HTMLInputElement>) {
@@ -78,6 +86,7 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
       <Button size="small" type="submit" disabled={!draft.trim() || (query.isFetching && draft.trim() === term)}><Search size={15} />장소 검색</Button>
     </form>
     {open ? <div className="place-popover">
+      <p className="place-attribution">장소 검색: 카카오맵 오픈 API</p>
       {query.isPending ? <p role="status">장소를 찾는 중</p> : query.isError ? <p role="alert">{query.error.message}</p>
         : items.length === 0 ? <p role="status">일치하는 장소가 없습니다</p> : <>
           <ul id={listId} role="listbox" aria-label="목적지 검색 결과">
@@ -87,8 +96,8 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
             </li>)}
           </ul>
           {page > 1 || query.data?.hasNext ? <div className="place-pages">
-            <Button size="small" disabled={page === 1} onClick={() => { setActive(-1); setPage(page - 1); input.current?.focus(); }}>이전</Button>
-            <Button size="small" disabled={!query.data?.hasNext} onClick={() => { setActive(-1); setPage(page + 1); input.current?.focus(); }}>다음</Button>
+            <Button size="small" disabled={page === 1} onClick={() => navigate(page - 1)}>이전</Button>
+            <Button size="small" disabled={!query.data?.hasNext} onClick={() => navigate(page + 1)}>다음</Button>
           </div> : null}
         </>}
     </div> : null}

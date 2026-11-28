@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "parkpredict-map", value: "kakao", url: baseURL! }]);
+  await page.route("https://dapi.kakao.com/**", (route) => route.abort());
+});
+
 test("실제 PostgreSQL 카탈로그의 검색, 커서, 요금 및 좌표 미제공 상세", async ({ page }) => {
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
@@ -34,7 +39,7 @@ test("실제 PostGIS의 지도 경계와 반경 거리순을 Same-Origin으로 �
     row.longitude >= 126.96 && row.longitude <= 127.005 && row.latitude >= 37.545 && row.latitude <= 37.585)).toBe(true);
   await expect(page.locator(".parking-row").first()).toBeVisible();
   const nearby = page.waitForResponse((response) => new URL(response.url()).pathname === base + "/nearby" && response.ok());
-  await page.goto("/?mode=radius&longitude=126.978&latitude=37.5665&radiusM=500");
+  await page.goto("/?mode=radius&longitude=126.978&latitude=37.5665&radiusM=500&origin=map");
   const nearbyData = await (await nearby).json();
   const distances: number[] = nearbyData.items.map((row: { distanceM: number }) => row.distanceM);
   expect(distances.length).toBeGreaterThan(0);

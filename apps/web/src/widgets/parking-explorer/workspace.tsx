@@ -6,9 +6,9 @@ import { Activity, ChevronRight, CircleAlert, Database, List, Map as MapIcon, Ma
   PanelRightClose, PanelRightOpen, SearchX, SquareParking, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
-import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria } from "@/entities/parking-lot/search";
+import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria, type Spatial } from "@/entities/parking-lot/search";
 import type { Place } from "@/features/destination-search/places-api";
 import { SearchForm } from "@/features/parking-search/search-form";
 import { useWorkspace } from "@/features/parking-selection/store";
@@ -18,17 +18,33 @@ import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tooltip";
 import { DetailContent } from "./parking-detail";
 import { ListSkeleton, MoreResults, ParkingList, virtualThreshold, type ParkingListHandle } from "./parking-list";
-import type { CameraTarget } from "./map-view";
+import type { CameraTarget } from "./map-engine";
 import { ResizeHandle } from "./resize-handle";
 
 const MapShell = dynamic(() => import("./map-shell").then((module) => module.MapShell), {
   ssr: false, loading: () => <section className="map-shell map-chunk" aria-label="지도 작업 영역" role="status">지도 도구를 불러오는 중</section>,
 });
 
+type Radius = Extract<Spatial, { mode: "radius" }>;
+type TemporaryDestination = { id: string; name: string; spatial: Radius };
+
+function publicSearch(criteria: Criteria) {
+  const search = criteriaSearch(criteria);
+  return criteria.spatial?.mode === "radius" ? `${search}&origin=map` : search;
+}
+
 export function Workspace() {
   const params = useSearchParams();
-  const criteria = parseCriteria(params);
-  const scope = criteriaSearch(criteria);
+  const parsed = parseCriteria(params);
+  const origin = params.getAll("origin");
+  const legacyRadius = parsed.spatial?.mode === "radius" && (origin.length !== 1 || origin[0] !== "map");
+  const publicCriteria = legacyRadius ? { ...parsed, spatial: undefined } : parsed;
+  const canonicalUrl = publicSearch(publicCriteria);
+  const [destination, setDestination] = useState<TemporaryDestination>();
+  const instanceId = useId();
+  const selectionSequence = useRef(0);
+  const criteria = destination ? { ...publicCriteria, spatial: destination.spatial, sort: undefined } : publicCriteria;
+  const scope = JSON.stringify(parkingKeys.list(criteria, destination?.id));
   const wide = useWideScreen();
   const queryClient = useQueryClient();
   const selected = useWorkspace((state) => state.selected);
@@ -48,9 +64,8 @@ export function Workspace() {
   const scroll = useRef<HTMLDivElement>(null);
   const resultList = useRef<ParkingListHandle>(null);
   const [camera, setCamera] = useState<(CameraTarget & { scope: string }) | null>(null);
-  const [destination, setDestination] = useState<Place>();
   const [mapFilters, setMapFilters] = useState(false);
-  const list = useInfiniteQuery(listOptions(criteria));
+  const list = useInfiniteQuery(listOptions(criteria, destination?.id));
   const rows = useMemo(() => Array.from(new Map(list.data?.pages.flatMap((page) =>
     page.items.map((item) => [item.id, item] as const))).values()), [list.data]);
   const chosen = scope === selected?.scope && rows.some((row) => row.id === selected.id) ? selected.id : null;
@@ -75,14 +90,43 @@ export function Workspace() {
     return () => window.removeEventListener("keydown", focusSearch);
   }, [leftOpen, toggle, setFull, setMobileView, wide]);
 
-  function apply(next: Criteria, focusSearch = true) {
-    const search = criteriaSearch(next);
-    if (search === scope && search === params.toString()) return;
+  useEffect(() => {
+    function restorePublicSearch() { setDestination(undefined); setCamera(null); select(null); }
+    window.addEventListener("popstate", restorePublicSearch);
+    return () => window.removeEventListener("popstate", restorePublicSearch);
+  }, [select]);
+
+  useEffect(() => {
+    if (legacyRadius) window.history.replaceState(null, "", canonicalUrl ? `?${canonicalUrl}` : window.location.pathname);
+  }, [canonicalUrl, legacyRadius]);
+
+  function setSearchUrl(search: string) {
+    if (search !== params.toString()) window.history.pushState(null, "", search ? `?${search}` : window.location.pathname);
+  }
+
+  function resetSelection(focusSearch: boolean) {
     select(null);
     setCamera(null);
-    window.history.pushState(null, "", search ? `?${search}` : window.location.pathname);
     scroll.current?.scrollTo({ top: 0 });
     if (focusSearch) requestAnimationFrame(() => document.getElementById("parking-search")?.focus({ preventScroll: true }));
+  }
+
+  function apply(next: Criteria, focusSearch = true) {
+    const radius = next.spatial?.mode === "radius" ? next.spatial : undefined;
+    if (destination && radius && radius.latitude === destination.spatial.latitude && radius.longitude === destination.spatial.longitude) {
+      const search = publicSearch({ ...next, spatial: undefined, sort: undefined });
+      if (search === params.toString() && radius.radiusM === destination.spatial.radiusM) return;
+      if (radius.radiusM !== destination.spatial.radiusM) {
+        setDestination({ ...destination, spatial: radius, id: `${instanceId}:${++selectionSequence.current}` });
+      }
+      setSearchUrl(search);
+    } else {
+      const search = publicSearch(next);
+      if (!destination && search === params.toString()) return;
+      setDestination(undefined);
+      setSearchUrl(search);
+    }
+    resetSelection(focusSearch);
   }
 
   function choose(id: string, source: HTMLButtonElement) {
@@ -106,9 +150,11 @@ export function Workspace() {
   }
 
   function chooseDestination(place: Place) {
-    setDestination(place);
     const { longitude, latitude } = place;
-    apply({ ...criteria, spatial: { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 } }, false);
+    setDestination({ id: `${instanceId}:${++selectionSequence.current}`, name: place.name,
+      spatial: { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 } });
+    setSearchUrl(publicSearch({ ...criteria, spatial: undefined, sort: undefined }));
+    resetSelection(false);
   }
 
   function chooseBounds(bounds: Bounds) {
@@ -117,13 +163,12 @@ export function Workspace() {
 
   function resetPages() {
     select(null);
-    void queryClient.resetQueries({ queryKey: parkingKeys.list(criteria), exact: true });
+    void queryClient.resetQueries({ queryKey: parkingKeys.list(criteria, destination?.id), exact: true });
     scroll.current?.scrollTo({ top: 0 });
   }
 
   const radius = criteria.spatial?.mode === "radius" ? criteria.spatial : undefined;
-  const destinationName = radius && radius.latitude === destination?.latitude
-    && radius.longitude === destination.longitude ? destination.name : undefined;
+  const destinationName = destination?.name;
   const detailView = active && detail.isPending ? <div className="detail-feedback" role="status">
     <div className="skeleton skeleton-line" /><div className="skeleton skeleton-caption" /><p>상세 정보를 불러오는 중</p>
   </div> : active && detail.isError ? <Feedback icon={<CircleAlert />} title="상세 조회 실패"

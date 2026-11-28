@@ -6,13 +6,16 @@ import { retryParking } from "@/entities/parking-lot/api";
 import { WorkspaceProvider } from "@/features/parking-selection/store";
 import { ThemeProvider, type Theme } from "@/features/theme-switch/theme";
 import { TooltipProvider } from "@/shared/ui/tooltip";
+import type { MapPreference } from "@/shared/lib/map-preference";
 
-export function Providers({ initialTheme, children }: { initialTheme: Theme; children: ReactNode }) {
+export function Providers({ initialTheme, initialMapPreference, children }: {
+  initialTheme: Theme; initialMapPreference: MapPreference; children: ReactNode;
+}) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: {
     staleTime: 60_000, gcTime: 300_000, retry: retryParking, retryDelay: 450,
     refetchOnWindowFocus: false, refetchOnReconnect: false,
   } } }));
   return <ThemeProvider initial={initialTheme}><QueryClientProvider client={queryClient}>
-    <WorkspaceProvider><TooltipProvider>{children}</TooltipProvider></WorkspaceProvider>
+    <WorkspaceProvider initialMapPreference={initialMapPreference}><TooltipProvider>{children}</TooltipProvider></WorkspaceProvider>
   </QueryClientProvider></ThemeProvider>;
 }

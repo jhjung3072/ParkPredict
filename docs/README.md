@@ -10,7 +10,7 @@
 | 웹 또는 API 변경 | [웹 지침](../apps/web/AGENTS.md), [API 지침](../apps/api/AGENTS.md) 중 해당 영역 |
 | 데이터 흐름과 앱 사이의 관계 | [아키텍처 개요](architecture/overview.md), [백엔드와 계산](architecture/backend.md), [프론트엔드](architecture/frontend.md) |
 | 저장 구조와 외부 연동 | [ERD·공간 검색](architecture/database.md), [수동 Import·온디맨드 현황](architecture/data-ingestion.md), [REST 계약](api/overview.md) |
-| 공공 API와 지도 제공 범위 | [주차 데이터 소스](research/parking-data-sources.md), [데이터 타당성](research/data-feasibility.md), [카카오맵](research/kakao-maps.md) |
+| 공공 API와 지도 제공 범위 | [주차 데이터 소스](research/parking-data-sources.md), [데이터 타당성](research/data-feasibility.md), [카카오맵](research/kakao-maps.md), [벡터 지도](research/vector-maps.md) |
 | 서비스 요구사항과 출시 조건 | [서비스 요구사항](requirements/product-requirements.md), [MVP 범위](requirements/mvp-scope.md) |
 | 기능 제공 순서와 필수 후속 작업 | [개발 로드맵](engineering/roadmap.md) |
 | 첫 기능 설계 | [수동 Import 명세](../specs/001-import-parking-basics/spec.md), [계획](../specs/001-import-parking-basics/plan.md), [작업 목록](../specs/001-import-parking-basics/tasks.md) |

@@ -47,13 +47,16 @@ async function request<T>(operation: () => Promise<T>, signal: AbortSignal): Pro
 }
 
 export const parkingKeys = {
-  list: (criteria: Criteria) => ["parking", "list", criteriaSearch(criteria)] as const,
+  list: (criteria: Criteria, temporary?: string) => temporary
+    ? ["parking", "list", "temporary", temporary, criteriaSearch({ ...criteria, spatial: undefined, sort: undefined })] as const
+    : ["parking", "list", criteriaSearch(criteria)] as const,
   detail: (id: string | null) => ["parking", "detail", id] as const,
 };
 
-export function listOptions(criteria: Criteria) {
+export function listOptions(criteria: Criteria, temporary?: string) {
   return infiniteQueryOptions({
-    queryKey: parkingKeys.list(criteria),
+    queryKey: parkingKeys.list(criteria, temporary),
+    ...(temporary ? { gcTime: 0 } : {}),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }): Promise<ParkingPage> => request(async () => {
       const path = criteria.spatial?.mode === "bbox" ? "/api/v1/parking-lots/map"

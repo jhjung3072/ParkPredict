@@ -19,12 +19,12 @@ const messages: Record<string, string> = {
 };
 const unavailable = "목적지 검색에 연결할 수 없습니다. 잠시 후 다시 시도하세요.";
 
-export function placesOptions(query: string, page: number, enabled: boolean) {
+export function placesOptions(query: string, page: number, enabled: boolean, requestId: string) {
   return queryOptions({
-    queryKey: ["places", query, page] as const,
+    queryKey: ["places", enabled ? requestId : "closed"] as const,
     enabled: enabled && Boolean(query),
     retry: false,
-    staleTime: 30_000,
+    staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

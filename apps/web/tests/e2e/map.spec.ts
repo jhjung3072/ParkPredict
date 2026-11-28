@@ -9,6 +9,11 @@ const destination = { id: "place-1", name: "서울역 테스트", address: "서�
 const outside = { ...extra, longitude: 127.02, latitude: 37.56 };
 const second = { ...alpha, id: "00000000-0000-4000-8000-000000000004", name: "두 번째 시설", longitude: 126.981 };
 
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "parkpredict-map", value: "kakao", url: baseURL! }]);
+  await page.route("https://dapi.kakao.com/**", (route) => route.abort());
+});
+
 async function setup(page: Page, tiles = true) {
   await page.addInitScript(installKakaoFixture, { tiles });
   const requests: URL[] = [];
@@ -101,14 +106,18 @@ test("한글 조합, 장소 키보드 선택, 반경·거리·커서와 최신 �
   await input.press("ArrowDown");
   await expect(input).toHaveAttribute("aria-activedescendant", /options-0$/);
   await input.press("Enter");
-  await expect(page).toHaveURL(/mode=radius.*radiusM=500/);
+  await expect.poll(() => requests.some(({ pathname, searchParams }) =>
+    pathname.endsWith("/nearby") && searchParams.get("radiusM") === "500" && searchParams.get("longitude") === "126.97")).toBe(true);
+  expect(new URL(page.url()).search).toBe("");
   await expect(page.getByText("92m")).toBeVisible();
   await expect(page.locator("[data-fixture-circle]")).toBeVisible();
   await page.getByRole("button", { name: "더 보기" }).click();
   await expect(page.getByText("450m")).toBeVisible();
   const select = page.getByRole("combobox", { name: "검색 반경" });
   await select.selectOption("1000");
-  await expect(page).toHaveURL(/radiusM=1000/);
+  await expect.poll(() => requests.some(({ pathname, searchParams }) =>
+    pathname.endsWith("/nearby") && searchParams.get("radiusM") === "1000")).toBe(true);
+  expect(new URL(page.url()).search).toBe("");
   await expect(page.getByText("450m")).toHaveCount(0);
   await page.getByRole("button", { name: "지도 이동 테스트" }).click();
   expect(requests.filter(({ pathname, searchParams }) => pathname.endsWith("/nearby") && searchParams.has("cursor"))).toHaveLength(1);
