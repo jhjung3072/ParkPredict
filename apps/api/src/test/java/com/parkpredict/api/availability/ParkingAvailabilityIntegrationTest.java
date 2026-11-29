@@ -107,6 +107,7 @@ class ParkingAvailabilityIntegrationTest {
     @MockitoSpyBean NamedParameterJdbcTemplate named;
     @Autowired StringRedisTemplate commands;
     @Autowired SeoulMappingRepository links;
+    @Autowired TsMappingRepository tsLinks;
     @Autowired AvailabilitySnapshotCache cache;
     @Autowired AvailabilitySnapshotService snapshots;
     @Autowired SeoulParkingSource source;
@@ -121,7 +122,7 @@ class ParkingAvailabilityIntegrationTest {
 
     @BeforeEach
     void seed() {
-        jdbc.execute("TRUNCATE parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
+        jdbc.execute("TRUNCATE parkpredict.ts_parking_mapping, parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
         jdbc.update("""
             INSERT INTO parkpredict.parking_lot
              (id, source_code, external_id, name, lot_address, ownership, lot_type, total_spaces, location_status)
@@ -135,15 +136,15 @@ class ParkingAvailabilityIntegrationTest {
     }
 
     @Test
-    void lookupUsesOneStatementAndUnsupportedSkipsRedisAndProvider() throws Exception {
+    void mapsBothProvidersInBatchesAndUnlinkedSkipsRedisAndProvider() throws Exception {
         clearInvocations(named);
         var response = post(JSON.writeValueAsString(Map.of("ids", List.of(A, B, A))), 200);
         assertThat(response.path("items").size()).isEqualTo(2);
-        assertThat(response.at("/items/0/status").asString()).isEqualTo("UNSUPPORTED");
+        assertThat(response.at("/items/0/status").asString()).isEqualTo("UNLINKED");
         assertThat(response.at("/items/0/availableSpaces").isNull()).isTrue();
         assertThat(CALLS).hasValue(0);
         assertThat(commands.hasKey(AvailabilitySnapshotCache.SNAPSHOT)).isFalse();
-        verify(named, times(1)).query(anyString(), anyMap(), org.mockito.ArgumentMatchers.<RowMapper<SeoulMappingRepository.Link>>any());
+        verify(named, times(2)).query(anyString(), anyMap(), org.mockito.ArgumentMatchers.<RowMapper<SeoulMappingRepository.Link>>any());
         var bad = post("{\"ids\":[null,\"1-1-1-1-1\"]}", 400);
         assertThat(bad.path("code").asString()).isEqualTo("INVALID_REQUEST");
         assertThat(post("{\"ids\":[]}", 400).path("code").asString()).isEqualTo("INVALID_REQUEST");
@@ -167,8 +168,35 @@ class ParkingAvailabilityIntegrationTest {
         assertThat(requestA().path("cache").asString()).isEqualTo("HIT");
         assertThat(CALLS).hasValue(1);
         jdbc.update("UPDATE parkpredict.parking_lot SET total_spaces = 43 WHERE id = ?", A);
-        assertThat(requestA().at("/items/0/status").asString()).isEqualTo("UNSUPPORTED");
+        assertThat(requestA().at("/items/0/status").asString()).isEqualTo("UNLINKED");
         assertThat(CALLS).hasValue(1);
+    }
+
+    @Test
+    void tsReportIsSeparateAndFreshSeoulWinsEvenIfTsRefreshFails() throws Exception {
+        var lot = tsLinks.national().stream().filter(row -> row.id().equals(A)).findFirst().orElseThrow();
+        var match = new TsFacilityMatcher.Match(lot, "ts-fixture");
+        assertThat(tsLinks.save(List.of(match), false)).isEqualTo(new SeoulMappingRepository.WriteCounts(0, 0, 0));
+        assertThat(tsLinks.save(List.of(match), true)).isEqualTo(new SeoulMappingRepository.WriteCounts(1, 0, 0));
+        assertThat(tsLinks.save(List.of(match), true)).isEqualTo(new SeoulMappingRepository.WriteCounts(0, 1, 0));
+        var tsCache = cache.forTs();
+        assertThat(tsCache.tryLock("ts-owner", policy.lockFor())).isTrue();
+        assertThat(tsCache.publish("other-owner", new SeoulRow.Snapshot(Instant.now(), Map.of(), null,
+            Map.of("ts-fixture", new TsParkingSource.Live(42, 0))), policy.retainFor())).isFalse();
+        assertThat(tsCache.publish("ts-owner", new SeoulRow.Snapshot(Instant.now(), Map.of(), null,
+            Map.of("ts-fixture", new TsParkingSource.Live(42, 0))), policy.retainFor())).isTrue();
+        var item = requestA().path("items").get(0);
+        assertThat(item.path("status").asString()).isEqualTo("REPORTED");
+        assertThat(item.path("reportedAvailableSpaces").asInt()).isZero();
+        assertThat(item.path("availableSpaces").isNull()).isTrue();
+        assertThat(item.path("observedAt").isNull()).isTrue();
+        assertThat(cache.read().snapshot()).isNull();
+        commands.delete("parkpredict:availability:ts:v1:snapshot");
+        assertThat(tsCache.tryLock("ts-error", policy.lockFor())).isTrue();
+        assertThat(tsCache.fail("ts-error", AvailabilityResponse.Issue.SOURCE_AUTH, policy.retryAfterFailure())).isTrue();
+        link();
+        assertThat(requestA().at("/items/0/status").asString()).isEqualTo("FULL");
+        commands.delete("parkpredict:availability:ts:v1:retry-after");
     }
 
     @Test

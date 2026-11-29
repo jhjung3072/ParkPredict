@@ -67,6 +67,14 @@ tasks.register<JavaExec>("linkSeoulParking") {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
+tasks.register<JavaExec>("linkTsParking") {
+    group = "application"
+    description = "Review or apply verified TS parking links"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.parkpredict.api.availability.TsLinkCommand"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 tasks.register<JavaExec>("benchmarkAvailability") {
     group = "verification"
     description = "Measure availability on two isolated API processes with mock Seoul data"

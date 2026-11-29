@@ -4,11 +4,11 @@ import type { components, paths } from "@/shared/api/generated/parking";
 
 const date = z.iso.datetime().nullish();
 const count = z.number().int().nonnegative().nullish();
-const status = z.enum(["AVAILABLE", "CONGESTED", "FULL", "STALE", "UNKNOWN", "UNSUPPORTED", "ERROR"]);
+const status = z.enum(["AVAILABLE", "CONGESTED", "FULL", "STALE", "UNKNOWN", "UNSUPPORTED", "UNLINKED", "REPORTED", "ERROR"]);
 const issue = z.enum(["SOURCE_UNCONFIGURED", "SOURCE_AUTH", "SOURCE_LIMIT", "SOURCE_TIMEOUT", "SOURCE_HTTP", "SOURCE_RESPONSE",
   "INCOMPLETE_SNAPSHOT", "REDIS_UNAVAILABLE", "CACHE_INVALID", "REFRESH_BUSY"]);
 const entry = z.object({
-  id: z.uuid(), status, totalSpaces: count, occupiedSpaces: count, availableSpaces: count,
+  id: z.uuid(), status, totalSpaces: count, occupiedSpaces: count, availableSpaces: count, reportedAvailableSpaces: count,
   occupancyRate: z.number().min(0).max(1).nullish(), observedAt: date, fetchedAt: date, freshUntil: date, usableUntil: date,
   freshness: z.enum(["FRESH", "STALE", "UNKNOWN"]), source: z.string().nullish(),
 });
@@ -24,7 +24,7 @@ export const emptyAvailability: AvailabilityIndex = new Map();
 
 export const availabilityLabels = {
   AVAILABLE: "여유", CONGESTED: "혼잡", FULL: "만차", STALE: "오래된 정보", UNKNOWN: "현황 미확인",
-  UNSUPPORTED: "현황 미지원", ERROR: "현황 조회 실패",
+  UNSUPPORTED: "현황 미지원", UNLINKED: "연동 미확인", REPORTED: "관측 시각 미확인", ERROR: "현황 조회 실패",
 } as const;
 
 export const toneDetails = {
@@ -47,7 +47,8 @@ export function availabilityTone(value?: AvailabilityEntry): AvailabilityTone | 
 export function displayAvailability(value: AvailabilityEntry, time: number, failed = false): AvailabilityEntry {
   if (!value.usableUntil) return value;
   if (Date.parse(value.usableUntil) <= time) {
-    return { ...value, status: "UNKNOWN", freshness: "UNKNOWN", availableSpaces: null, occupiedSpaces: null, occupancyRate: null };
+    return { ...value, status: "UNKNOWN", freshness: "UNKNOWN", availableSpaces: null, reportedAvailableSpaces: null,
+      occupiedSpaces: null, occupancyRate: null };
   }
   if (value.freshness === "FRESH" && (failed || !value.freshUntil || Date.parse(value.freshUntil) <= time)) {
     return { ...value, status: "STALE", freshness: "STALE", availableSpaces: null };

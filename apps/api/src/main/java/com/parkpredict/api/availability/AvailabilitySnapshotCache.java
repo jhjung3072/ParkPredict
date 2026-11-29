@@ -37,14 +37,25 @@ class AvailabilitySnapshotCache {
 
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
+    private final String prefix;
 
+    @org.springframework.beans.factory.annotation.Autowired
     AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json) {
+        this(redis, json, PREFIX);
+    }
+
+    private AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json, String prefix) {
         this.redis = redis;
         this.json = json;
+        this.prefix = prefix;
+    }
+
+    AvailabilitySnapshotCache forTs() {
+        return new AvailabilitySnapshotCache(redis, json, "parkpredict:availability:ts:v1:");
     }
 
     Read read() {
-        String value = redis.opsForValue().get(SNAPSHOT);
+        String value = redis.opsForValue().get(prefix + "snapshot");
         if (value == null) return new Read(null, false);
         try {
             var snapshot = json.readValue(value, SeoulRow.Snapshot.class);
@@ -55,7 +66,7 @@ class AvailabilitySnapshotCache {
     }
 
     Optional<AvailabilityResponse.Issue> coolingDown() {
-        var value = redis.opsForValue().get(THROTTLE);
+        var value = redis.opsForValue().get(prefix + "retry-after");
         if (value == null) return Optional.empty();
         try {
             return Optional.of(AvailabilityResponse.Issue.valueOf(value));
@@ -65,21 +76,21 @@ class AvailabilitySnapshotCache {
     }
 
     boolean tryLock(String id, Duration lease) {
-        return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(LOCK, id, lease));
+        return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(prefix + "refresh-lock", id, lease));
     }
 
     boolean publish(String id, SeoulRow.Snapshot snapshot, Duration ttl) {
-        var cached = new SeoulRow.Snapshot(snapshot.fetchedAt(), snapshot.rows(), Instant.now());
-        return Long.valueOf(1).equals(redis.execute(PUBLISH, List.of(LOCK, SNAPSHOT, THROTTLE),
+        var cached = new SeoulRow.Snapshot(snapshot.fetchedAt(), snapshot.rows(), Instant.now(), snapshot.reports());
+        return Long.valueOf(1).equals(redis.execute(PUBLISH, List.of(prefix + "refresh-lock", prefix + "snapshot", prefix + "retry-after"),
             id, json.writeValueAsString(cached), String.valueOf(ttl.toMillis())));
     }
 
     boolean fail(String id, AvailabilityResponse.Issue issue, Duration ttl) {
-        return Long.valueOf(1).equals(redis.execute(FAIL, List.of(LOCK, THROTTLE), id, issue.name(), String.valueOf(ttl.toMillis())));
+        return Long.valueOf(1).equals(redis.execute(FAIL, List.of(prefix + "refresh-lock", prefix + "retry-after"), id, issue.name(), String.valueOf(ttl.toMillis())));
     }
 
     boolean release(String id) {
-        return Long.valueOf(1).equals(redis.execute(RELEASE, List.of(LOCK), id));
+        return Long.valueOf(1).equals(redis.execute(RELEASE, List.of(prefix + "refresh-lock"), id));
     }
 
     void releaseQuietly(String id) {

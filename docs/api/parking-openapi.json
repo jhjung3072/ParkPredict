@@ -306,6 +306,14 @@
               "null"
             ]
           },
+          "reportedAvailableSpaces": {
+            "description": "관측 시각이 확인되지 않은 원천 보고 잔여면",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "source": {
             "type": [
               "string",
@@ -320,6 +328,8 @@
               "STALE",
               "UNKNOWN",
               "UNSUPPORTED",
+              "UNLINKED",
+              "REPORTED",
               "ERROR"
             ],
             "type": "string"

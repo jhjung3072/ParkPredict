@@ -3,10 +3,10 @@ import { constants } from "node:os";
 import { loadEnvFile } from "node:process";
 
 const task = process.argv[2];
-const linking = task === "linkSeoulParking";
+const linking = task === "linkSeoulParking" || task === "linkTsParking";
 const apply = linking && process.argv.length === 4 && process.argv[3] === "--apply";
-if ((!apply && process.argv.length !== 3) || !["bootRun", "build", "test", "importParking", "linkSeoulParking"].includes(task)) {
-  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test|importParking|linkSeoulParking> [--apply]");
+if ((!apply && process.argv.length !== 3) || !["bootRun", "build", "test", "importParking", "linkSeoulParking", "linkTsParking"].includes(task)) {
+  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test|importParking|linkSeoulParking|linkTsParking> [--apply]");
   process.exit(1);
 }
 

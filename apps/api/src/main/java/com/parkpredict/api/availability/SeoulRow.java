@@ -54,11 +54,13 @@ record SeoulRow(String code, String name, String address, String type, Integer t
         }
     }
 
-    record Snapshot(Instant fetchedAt, Map<String, SeoulRow> rows, Instant cachedAt) {
+    record Snapshot(Instant fetchedAt, Map<String, SeoulRow> rows, Instant cachedAt, Map<String, TsParkingSource.Live> reports) {
         Snapshot(Instant fetchedAt, Map<String, SeoulRow> rows) { this(fetchedAt, rows, null); }
+        Snapshot(Instant fetchedAt, Map<String, SeoulRow> rows, Instant cachedAt) { this(fetchedAt, rows, cachedAt, Map.of()); }
 
         Snapshot {
-            if (fetchedAt == null || rows == null || rows.isEmpty()) throw new IllegalArgumentException("Invalid snapshot");
+            reports = reports == null ? Map.of() : Map.copyOf(reports);
+            if (fetchedAt == null || rows == null || rows.isEmpty() && reports.isEmpty()) throw new IllegalArgumentException("Invalid snapshot");
             rows = Map.copyOf(rows);
         }
     }

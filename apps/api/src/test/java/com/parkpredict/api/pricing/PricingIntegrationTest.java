@@ -50,7 +50,7 @@ class PricingIntegrationTest {
 
     @BeforeEach
     void seed() {
-        jdbc.execute("TRUNCATE parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
+        jdbc.execute("TRUNCATE parkpredict.ts_parking_mapping, parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
         jdbc.update("""
             insert into parkpredict.parking_lot(id,source_code,external_id,name,fee_type,fee_terms,operating_hours,location_status,reference_date)
             values (?::uuid,'kr-standard-15012896','pricing-a','주차장 A','PAID',
@@ -76,7 +76,7 @@ class PricingIntegrationTest {
         verify(queries, times(1)).query(anyString(), anyMap(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any());
         assertThat(send(ROOT + "?limit=20", null, 200).path("items").size()).isEqualTo(2);
         assertThat(send(ROOT + "/availability/query", "{\"ids\":[\"" + A + "\"]}", 200).at("/items/0/status").asString())
-            .isEqualTo("UNSUPPORTED");
+            .isEqualTo("UNLINKED");
     }
 
     @Test

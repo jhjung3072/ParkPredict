@@ -50,7 +50,7 @@ class ParkingSearchIntegrationTest {
 
     @BeforeEach
     void seed() {
-        jdbc.execute("TRUNCATE parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
+        jdbc.execute("TRUNCATE parkpredict.ts_parking_mapping, parkpredict.parking_source_mapping, parkpredict.parking_lot, parkpredict.import_run");
         insert(1, "Alpha", 126.978, 37.5665, "PUBLIC", "PAID", 40, true);
         insert(2, "Alpha", 126.978, 37.5665, "PRIVATE", "FREE", 40, false);
         insert(3, "Edge", 126.982, 37.5665, "PUBLIC", "FREE", 20, true);

@@ -12,11 +12,13 @@
 | `GET /api/v1/places/search` | `query` 1~100자, `page` 1~3, `limit` 1~15 | 카카오 장소 `items`와 `hasNext`. WGS84 경도·위도와 표시명, 지번·도로명 주소 |
 | `POST /api/v1/parking-lots/fee-estimates/query` | 내부 UUID `ids` 1~300개, `arrivalAt,durationMinutes` | KST 도착·출차, 원화, UUID별 금액·상태·근거·운영 시간·주차권 참고. `Cache-Control: no-store` |
 | `POST /api/v1/parking-lots/{id}/fee-estimates/series` | 내부 UUID, `arrivalAt,maxDurationMinutes` | 1분부터 이어지는 포함 범위 `segments`, 상태·근거·원화. `Cache-Control: no-store` |
-| `POST /api/v1/parking-lots/availability/query` | 명시적인 사용자 동작, 내부 UUID 1~300개의 `ids` 배열 | `items,queriedAt,cache,issue`. 항목은 상태, 최신성, 가용면·총면·점유, 원천·수신·만료 시각 포함. `Cache-Control: no-store` |
+| `POST /api/v1/parking-lots/availability/query` | 명시적인 사용자 동작, 내부 UUID 1~300개의 `ids` 배열 | `items,queriedAt,cache,issue`. 검증된 가용면과 공단 보고 잔여면, 원천·수신·만료 시각을 분리. `Cache-Control: no-store` |
 | `POST /api/v1/parking-recommendations` | 목적지 좌표·반경·도착·체류·조건, `mode,weights,includeAvailability=false` | 모드·사용 평가 기준별 그룹, 상위 후보의 `lot,distanceM,fee,availability,score,reasons`. 현황 선택 실패 시 부분 상태와 기본 추천 반환 |
 | `POST /api/v1/parking-lots/compare` | 같은 도착·체류와 목적지, 서로 다른 시설 2~4개. 현황 포함은 별도 명시 | 시설별 동일 기준의 상세, 거리, 요금, 운영 상태. 요청으로 확인한 현황만 결합 |
 
 목록과 상세는 서울 장애·쿼터 소진·미연계에도 기본정보를 반환합니다. 현황의 `observedAt`은 제공자 업데이트 시각, `fetchedAt`은 서버가 받은 시각입니다. `availableSpaces`는 최신·유효한 서울 행에만 제공하며 혼잡 기준은 점유 85% 이상 또는 양수 가용면 2 이하입니다. 미지원·오래된 관측·오류는 항목 상태이며 가용면은 null입니다. 요금 계산의 상태·기준은 [요금 규칙](../architecture/backend.md#예상-요금)을 따릅니다.
+
+공단 보고 상태 `REPORTED`는 `reportedAvailableSpaces`와 `fetchedAt`만으로 현재 가용성을 판단하지 않습니다. `UNLINKED`는 연결을 아직 검증하지 못한 시설입니다. [다중 원천 계약](../../specs/008-ts-parking-availability/contracts/availability.md)
 
 ### 제한과 단위
 

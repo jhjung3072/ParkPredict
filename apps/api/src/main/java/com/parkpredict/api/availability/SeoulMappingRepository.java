@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 class SeoulMappingRepository {
-    private static final String FINGERPRINT =
+    static final String FINGERPRINT =
         "md5(jsonb_build_array(l.name,l.road_address,l.lot_address,l.ownership,l.lot_type,l.total_spaces,ST_AsEWKB(l.location))::text)";
     private final NamedParameterJdbcTemplate jdbc;
 

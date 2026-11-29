@@ -48,7 +48,7 @@ test("실제 PostGIS의 지도 경계와 반경 거리순을 Same-Origin으로 �
   await expect(page.getByRole("combobox", { name: "검색 반경" })).toHaveValue("500");
 });
 
-test("실제 서울 외 카탈로그 범위의 일괄 현황을 미지원으로 표시한다", async ({ page }) => {
+test("실제 미매핑 카탈로그 범위의 현황을 연동 미확인으로 표시한다", async ({ page }) => {
   const predicate = (value: string) => new URL(value).pathname.endsWith("/parking-lots/availability/query");
   let requests = 0;
   page.on("request", (request) => { if (predicate(request.url())) requests++; });
@@ -64,8 +64,8 @@ test("실제 서울 외 카탈로그 범위의 일괄 현황을 미지원으로 
   expect(payload.cache).toBe("NONE");
   expect(payload.issue).toBeNull();
   expect(payload.items.length).toBeGreaterThan(0);
-  expect(payload.items.every((row: { status: string }) => row.status === "UNSUPPORTED")).toBe(true);
-  await expect(page.locator(".parking-row").first()).toContainText("현황 미지원");
+  expect(payload.items.every((row: { status: string }) => row.status === "UNLINKED")).toBe(true);
+  await expect(page.locator(".parking-row").first()).toContainText("연동 미확인");
   expect(requests).toBe(1);
 });
 

@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Service;
 @Service
 class AvailabilitySnapshotService {
     private final AvailabilitySnapshotCache cache;
-    private final SeoulParkingSource source;
+    private final Supplier<SeoulRow.Snapshot> source;
     private final AvailabilityPolicy policy;
     private final Clock clock;
     private final AtomicReference<CompletableFuture<Result>> active = new AtomicReference<>();
@@ -30,6 +31,10 @@ class AvailabilitySnapshotService {
     }
 
     AvailabilitySnapshotService(AvailabilitySnapshotCache cache, SeoulParkingSource source, AvailabilityPolicy policy, Clock clock) {
+        this(cache, source::realtime, policy, clock);
+    }
+
+    AvailabilitySnapshotService(AvailabilitySnapshotCache cache, Supplier<SeoulRow.Snapshot> source, AvailabilityPolicy policy, Clock clock) {
         this.cache = cache;
         this.source = source;
         this.policy = policy;
@@ -72,7 +77,7 @@ class AvailabilitySnapshotService {
             if (cooling.isPresent()) return fallback(fallback, cooling.get());
             SeoulRow.Snapshot snapshot;
             try {
-                snapshot = source.realtime();
+                snapshot = source.get();
             } catch (SeoulParkingSource.Failure failure) {
                 finalized = cache.fail(token, failure.issue, cooldown(failure));
                 return fallback(fallback, failure.issue);

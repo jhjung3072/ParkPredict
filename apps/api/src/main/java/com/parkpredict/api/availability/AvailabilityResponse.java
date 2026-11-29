@@ -11,7 +11,7 @@ public record AvailabilityResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Cache cache,
     @Schema(types = {"string", "null"}, nullable = true) Issue issue
 ) {
-    public enum Status { AVAILABLE, CONGESTED, FULL, STALE, UNKNOWN, UNSUPPORTED, ERROR }
+    public enum Status { AVAILABLE, CONGESTED, FULL, STALE, UNKNOWN, UNSUPPORTED, UNLINKED, REPORTED, ERROR }
     public enum Freshness { FRESH, STALE, UNKNOWN }
     public enum Cache { NONE, HIT, REFRESHED, STALE }
     public enum Issue {
@@ -31,11 +31,14 @@ public record AvailabilityResponse(
         @Schema(types = {"string", "null"}, format = "date-time") Instant fetchedAt,
         @Schema(types = {"string", "null"}, format = "date-time") Instant freshUntil,
         @Schema(types = {"string", "null"}, format = "date-time") Instant usableUntil,
-        @Schema(types = {"string", "null"}) String source
+        @Schema(types = {"string", "null"}) String source,
+        @Schema(types = {"integer", "null"}, description = "관측 시각이 확인되지 않은 원천 보고 잔여면") Integer reportedAvailableSpaces
     ) {
         static Entry unavailable(UUID id, Status status) {
-            return new Entry(id, status, Freshness.UNKNOWN, null, null, null, null, null, null, null, null,
-                status == Status.UNSUPPORTED ? null : "OA-21709");
+            return unavailable(id, status, status == Status.UNSUPPORTED || status == Status.UNLINKED ? null : "OA-21709");
+        }
+        static Entry unavailable(UUID id, Status status, String source) {
+            return new Entry(id, status, Freshness.UNKNOWN, null, null, null, null, null, null, null, null, source, null);
         }
     }
 }

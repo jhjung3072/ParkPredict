@@ -247,9 +247,14 @@ export interface components {
             occupancyRate?: number | null;
             /** Format: int32 */
             occupiedSpaces?: number | null;
+            /**
+             * Format: int32
+             * @description 관측 시각이 확인되지 않은 원천 보고 잔여면
+             */
+            reportedAvailableSpaces?: number | null;
             source?: string | null;
             /** @enum {string} */
-            status: "AVAILABLE" | "CONGESTED" | "FULL" | "STALE" | "UNKNOWN" | "UNSUPPORTED" | "ERROR";
+            status: "AVAILABLE" | "CONGESTED" | "FULL" | "STALE" | "UNKNOWN" | "UNSUPPORTED" | "UNLINKED" | "REPORTED" | "ERROR";
             /** Format: int32 */
             totalSpaces?: number | null;
             /** Format: date-time */

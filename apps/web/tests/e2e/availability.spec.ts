@@ -29,6 +29,36 @@ async function setup(page: Page) {
   });
 }
 
+test("공단 보고 0면을 중립 지도로 표시하고 모바일에 관측 시각과 출처를 안내한다", async ({ page }) => {
+  await setup(page);
+  await page.route(queryPath, (route) => {
+    const ids: string[] = route.request().postDataJSON().ids;
+    const now = new Date().toISOString();
+    return route.fulfill({ json: {
+      queriedAt: now, cache: "HIT", issue: null,
+      items: ids.map((id) => id === availabilityRows[0].id
+        ? { id, status: "REPORTED", freshness: "UNKNOWN", source: "TS-15099883", totalSpaces: 42,
+            reportedAvailableSpaces: 0, fetchedAt: now }
+        : { id, status: "UNLINKED", freshness: "UNKNOWN" }),
+    } });
+  });
+  await page.goto("/");
+  await lookup(page).click();
+  await expect(page.locator(".parking-row").first()).toContainText("보고 0면");
+  await expect(detail(page)).toContainText("한국교통안전공단 주차정보");
+  await expect(detail(page)).toContainText("원천 관측 시각이 없어");
+  await expect(detail(page)).not.toContainText("만차");
+  await expect(view(page)).toContainText("최신 0곳");
+  await expect(host(page)).toHaveAttribute("data-rendered-availability", /neutral/, { timeout: 12_000 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "목록", exact: true }).click();
+  await page.locator(".parking-row").first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("원천 보고 잔여면")).toBeVisible();
+  await expect(sheet.getByText("서버 수신", { exact: false })).toBeVisible();
+  expect(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze()).toMatchObject({ violations: [] });
+});
+
 test("명시 조회와 두 지도 상태, 만차 0, 미지원, 최신성, 스타일 전환", async ({ page }) => {
   await setup(page);
   let calls = 0;

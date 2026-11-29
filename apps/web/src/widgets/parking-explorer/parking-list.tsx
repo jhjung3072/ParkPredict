@@ -99,7 +99,8 @@ function ParkingRow({ lot, selected, onSelect, availability, fees, pricingActive
         {fees ? <small className="row-fee-status" data-warning={fees.operating.status !== "WITHIN_HOURS"}>{operatingLabels[fees.operating.status]}</small> : null}
         {availability ? <AvailabilityBadge item={availability} /> : null}
       </span> : <span className="row-numbers">
-        <span className="row-count">{availability?.availableSpaces == null ? amount(lot.totalSpaces, "면")
+        <span className="row-count">{availability?.reportedAvailableSpaces != null ? `보고 ${availability.reportedAvailableSpaces}면`
+          : availability?.availableSpaces == null ? amount(lot.totalSpaces, "면")
           : <><span className="sr-only">가용 </span>{availability.availableSpaces}<small>/{availability.totalSpaces}면</small></>}</span>
         {availability ? <AvailabilityBadge item={availability} />
           : <Badge tone={lot.feeType === "FREE" ? "green" : lot.feeType === "PAID" ? "blue" : "default"}>{label(feeLabels, lot.feeType)}</Badge>}

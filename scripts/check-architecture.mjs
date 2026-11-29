@@ -43,7 +43,7 @@ const requiredScripts = {
   "package.json": [
     "dev", "dev:web", "dev:api", "build", "build:web", "build:api", "test:api", "lint:web", "typecheck:web",
     "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "test:harness",
-    "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import", "data:link:seoul",
+    "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import", "data:link:seoul", "data:link:ts",
     "test:web", "test:e2e", "test:e2e:live", "api:schema", "api:schema:check", "api:types", "api:types:check",
   ],
   "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck", "test", "test:e2e", "test:e2e:live"],
