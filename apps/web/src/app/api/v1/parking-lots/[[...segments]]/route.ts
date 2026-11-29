@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ segments?: string[] }> }) {
   const { segments = [] } = await params;
   const [first, second, third] = segments;
-  const validQuery = segments.length === 2 && second === "query" && (first === "availability" || first === "fee-estimates");
+  const validQuery = segments.length === 2 && second === "query" && ["availability", "fee-estimates", "recommendations"].includes(first);
   const validSeries = segments.length === 3 && pathId.test(first) && second === "fee-estimates" && third === "series";
   if (!validQuery && !validSeries) return response(404, "UNSUPPORTED_PATH");
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {

@@ -10,6 +10,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
 import { emptyFees, feeTermsKey, readFeeTerms, type FeeTerms } from "@/entities/parking-lot/pricing";
 import { emptyAvailability } from "@/entities/parking-lot/availability";
+import { emptyMapLabels, type RecommendationInput } from "@/entities/parking-lot/recommendation";
 import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria, type Spatial } from "@/entities/parking-lot/search";
 import type { Place } from "@/features/destination-search/places-api";
 import { SearchForm } from "@/features/parking-search/search-form";
@@ -17,6 +18,7 @@ import { useWorkspace } from "@/features/parking-selection/store";
 import { useParkingAvailability } from "@/features/parking-availability/use-parking-availability";
 import { FeePlanner } from "@/features/parking-pricing/fee-planner";
 import { useParkingPricing } from "@/features/parking-pricing/use-parking-pricing";
+import { useParkingRecommendation } from "@/features/parking-recommendation/use-parking-recommendation";
 import { ThemeSwitch } from "@/features/theme-switch/theme-switch";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen";
 import { Button } from "@/shared/ui/button";
@@ -25,6 +27,7 @@ import { DetailContent } from "./parking-detail";
 import { AvailabilityControl } from "./parking-availability";
 import { ListSkeleton, MoreResults, ParkingList, virtualThreshold, type ParkingListHandle } from "./parking-list";
 import type { CameraTarget } from "./map-engine";
+import { Comparison, RecommendationControls, RecommendationDetails, RecommendationOverview, type RankedItem } from "./recommendation-panel";
 import { ResizeHandle } from "./resize-handle";
 
 const MapShell = dynamic(() => import("./map-shell").then((module) => module.MapShell), {
@@ -72,6 +75,9 @@ export function Workspace() {
   const setSheetOpen = useWorkspace((state) => state.setSheetOpen);
   const storedDisplay = useWorkspace((state) => state.mapDisplay);
   const setMapDisplay = useWorkspace((state) => state.setMapDisplay);
+  const comparison = useWorkspace(state => state.comparison);
+  const toggleComparison = useWorkspace(state => state.toggleComparison);
+  const clearComparison = useWorkspace(state => state.clearComparison);
   const display = storedDisplay ?? (feeTerms ? "fee" : "base");
   const grid = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -86,17 +92,53 @@ export function Workspace() {
     page.items.map((item) => [item.id, item] as const))).values()), [list.data]);
   const availability = useParkingAvailability(scope, rows);
   const pricing = useParkingPricing(scope, rows, feeTerms);
+  const radius = criteria.spatial?.mode === "radius" ? criteria.spatial : undefined;
+  const partialScope = Boolean(list.hasNextPage || rows.length > 300 || list.data?.pages.some(page => page.truncated));
+  const recommendationInput: RecommendationInput | undefined = radius && feeTerms && rows.length > 0 ? {
+    ids: rows.slice(0, 300).map(row => row.id).sort(), destination: { longitude: radius.longitude, latitude: radius.latitude },
+    radiusMeters: radius.radiusM, terms: feeTerms, partialScope,
+  } : undefined;
+  const recommendation = useParkingRecommendation(recommendationInput, scope);
+  const result = recommendation.data;
+  const ranked = useMemo(() => new Map<string, RankedItem>(result?.groups.flatMap(group => group.items.map((item, index) =>
+    [item.id, { item, group, groupStart: index === 0 }] as const))), [result]);
+  const comparisons = useMemo(() => (comparison?.scope === scope ? comparison.ids : []).flatMap(id => {
+    const value = ranked.get(id);
+    return value ? [value] : [];
+  }), [comparison, scope, ranked]);
+  const comparisonIds = useMemo(() => comparisons.map(({ item }) => item.id), [comparisons]);
+  const mapLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    if (display === "recommendation") {
+      for (const { item, group } of ranked.values()) {
+        if (group.band === "RANKED" && item.rank != null && item.rank <= 3) labels.set(item.id, `추천 ${item.rank}`);
+      }
+    }
+    comparisonIds.forEach((id, i) => labels.set(id, `비교 ${i + 1}`));
+    return labels.size ? labels : emptyMapLabels;
+  }, [comparisonIds, display, ranked]);
   const displayedRows = useMemo(() => {
+    if (display === "recommendation" && ranked.size) {
+      const byId = new Map(rows.map(row => [row.id, row]));
+      return [...[...ranked.keys()].flatMap(id => {
+        const row = byId.get(id);
+        return row ? [row] : [];
+      }), ...rows.filter(row => !ranked.has(row.id))];
+    }
     if (!sortByFee || !pricing.byId.size) return rows;
     return [...rows].sort((a, b) => (pricing.byId.get(a.id)?.amountWon ?? Number.MAX_SAFE_INTEGER)
       - (pricing.byId.get(b.id)?.amountWon ?? Number.MAX_SAFE_INTEGER));
-  }, [rows, sortByFee, pricing.byId]);
+  }, [rows, sortByFee, pricing.byId, display, ranked]);
   const chosen = scope === selected?.scope && rows.some((row) => row.id === selected.id) ? selected.id : null;
   const showSheet = !wide && sheetOpen && chosen !== null;
   const active = wide && rightOpen ? chosen ?? displayedRows[0]?.id ?? null : showSheet ? chosen : null;
   const detail = useQuery(detailOptions(active));
   const stale = list.error instanceof ParkingRequestError && list.error.status === 409;
   const status = list.isPending ? "기본정보 조회 중" : list.isError && !rows.length ? "기본정보 조회 실패" : "기본정보 조회 가능";
+
+  useEffect(() => {
+    if (chosen && result && display === "recommendation") resultList.current?.scrollToId(chosen);
+  }, [chosen, result, display]);
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -190,14 +232,16 @@ export function Workspace() {
     scroll.current?.scrollTo({ top: 0 });
   }
 
-  const radius = criteria.spatial?.mode === "radius" ? criteria.spatial : undefined;
   const destinationName = destination?.name;
   const detailView = active && detail.isPending ? <div className="detail-feedback" role="status">
     <div className="skeleton skeleton-line" /><div className="skeleton skeleton-caption" /><p>상세 정보를 불러오는 중</p>
   </div> : active && detail.isError ? <Feedback icon={<CircleAlert />} title="상세 조회 실패"
     description={errorMessage(detail.error)} action={<Button onClick={() => void detail.refetch()}>다시 시도</Button>} error />
-    : active && detail.data ? <DetailContent lot={detail.data} availability={availability.byId.get(active)}
-      fees={pricing.byId.get(active)} terms={feeTerms} /> : <Feedback icon={<SquareParking />}
+    : active && detail.data ? <DetailContent lot={detail.data} availability={display === "recommendation"
+      ? ranked.get(active)?.item.availability ?? availability.byId.get(active) : availability.byId.get(active)}
+      fees={pricing.byId.get(active)} terms={feeTerms} recommendation={ranked.get(active) ? <RecommendationDetails
+        value={ranked.get(active)!} checked={comparisonIds.includes(active)} full={comparisonIds.length >= 3}
+        onToggle={() => toggleComparison(scope, active)} /> : undefined} /> : <Feedback icon={<SquareParking />}
       title="주차장을 선택하세요" description="검색 목록에서 선택하면 시설과 요금 정보를 확인할 수 있습니다." />;
 
   return <div className="app-shell">
@@ -233,6 +277,15 @@ export function Workspace() {
           onClear={() => { if (display === "fee") setMapDisplay("base"); setSortByFee(false); setSearchUrl(publicSearch(publicCriteria)); }}
           onRetry={pricing.retry} />
       </div>
+      <div className="recommend-toolbar">
+        <RecommendationControls enabled={Boolean(recommendationInput)} hasRadius={Boolean(radius)} hasTerms={Boolean(feeTerms)}
+          preference={recommendation.preference} result={result} pending={recommendation.pending}
+          notice={recommendation.failed ? "추천 요청에 실패했습니다. 조건을 확인하고 다시 실행하세요."
+            : recommendation.requiresRefresh ? "추천에 반영한 현황의 유효 시간이 지났습니다. 다시 실행하세요."
+            : recommendation.changedScope ? "검색 범위 또는 주차 예정 조건이 바뀌었습니다. 추천을 다시 실행하세요." : undefined}
+          onRun={value => { recommendation.run(value); setMapDisplay("recommendation"); }} />
+        <Comparison values={comparisons} terms={feeTerms} onRemove={id => toggleComparison(scope, id)} onClear={clearComparison} />
+      </div>
       <nav className="mobile-tabs" aria-label="탐색 보기">
         <Button variant="ghost" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List size={16} />목록</Button>
         <Button variant="ghost" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><MapIcon size={16} />지도 영역</Button>
@@ -254,15 +307,18 @@ export function Workspace() {
             <div className="list-strip"><span>검색 결과</span><span role="status">{list.isPending ? "조회 중" : `${rows.length}개 불러옴`}</span>
               {feeTerms ? <Button size="small" className="fee-sort" aria-pressed={sortByFee} disabled={!pricing.byId.size}
                 onClick={() => {
-                  setSortByFee(!sortByFee);
+                  if (display === "recommendation") setMapDisplay("fee");
+                  setSortByFee(display === "recommendation" || !sortByFee);
                   if (chosen) requestAnimationFrame(() => resultList.current?.scrollToId(chosen));
                   else scroll.current?.scrollTo({ top: 0 });
                 }}>불러온 범위 요금순</Button> : null}</div>
+            {result && display === "recommendation" ? <RecommendationOverview result={result} /> : null}
             <div ref={scroll} className="results-scroll" data-virtual={rows.length >= virtualThreshold}
               aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
               {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList ref={resultList} scroll={scroll}
                 rows={displayedRows} selected={chosen ?? active} onSelect={choose} availability={availability.byId}
-                fees={pricing.byId} pricingActive={Boolean(feeTerms)} />
+                fees={pricing.byId} pricingActive={Boolean(feeTerms)} ranked={ranked} showRanks={display === "recommendation"}
+                comparisonIds={comparisonIds} onCompare={id => toggleComparison(scope, id)} />
                 : list.isError ? <Feedback icon={<CircleAlert />} title="목록 조회 실패" description={errorMessage(list.error)}
                   action={<Button onClick={() => void list.refetch()}>다시 시도</Button>} error />
                 : <Feedback icon={<SearchX />} title="조건에 맞는 주차장이 없습니다" description="검색어나 필터를 조정해 보세요."
@@ -279,7 +335,7 @@ export function Workspace() {
         {leftOpen ? <ResizeHandle side="left" grid={grid} /> : <span className="panel-gap" aria-hidden="true" />}
         <MapShell rows={rows} selected={chosen} spatial={criteria.spatial} camera={camera?.scope === scope ? camera : null}
           availability={display === "availability" ? availability.byId : emptyAvailability}
-          fees={display === "fee" ? pricing.byId : emptyFees} display={display} onDisplay={setMapDisplay} terms={feeTerms}
+          fees={display === "fee" ? pricing.byId : emptyFees} display={display} onDisplay={setMapDisplay} terms={feeTerms} labels={mapLabels}
           destinationName={destinationName} full={full} filtersOpen={mapFilters} truncated={list.data?.pages.some((page) => page.truncated) ?? false}
           pending={list.isPending} failed={list.isError && rows.length === 0} onSelect={chooseMarker} onBounds={chooseBounds}
           onDestination={chooseDestination} onRadius={(radiusM) => radius && apply({ ...criteria, spatial: { ...radius, radiusM } }, false)}

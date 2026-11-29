@@ -98,6 +98,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parking-lots/recommendations/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 현재 조회 범위의 설명 가능한 추천 */
+        post: operations["queryParkingRecommendations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parking-lots/{id}": {
         parameters: {
             query?: never;
@@ -198,6 +215,25 @@ export interface components {
             /** Format: int64 */
             extraUnits?: number;
         };
+        Candidate: {
+            /** Format: double */
+            distanceM?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            totalSpaces?: number;
+        };
+        Contribution: {
+            /** Format: double */
+            appliedWeight?: number;
+            /** @enum {string} */
+            criterion?: "DISTANCE" | "FEE" | "AVAILABILITY";
+            /** Format: double */
+            points?: number;
+            /** Format: double */
+            score?: number;
+        };
         Detail: {
             accessibleParking?: boolean | null;
             feeTerms?: {
@@ -286,6 +322,12 @@ export interface components {
         FieldIssue: {
             code?: string;
             field?: string;
+        };
+        Group: {
+            /** @enum {string} */
+            band?: "RANKED" | "PARTIAL" | "REVIEW" | "EXCLUDED";
+            criteria?: ("DISTANCE" | "FEE" | "AVAILABILITY")[];
+            items?: components["schemas"]["RecommendationItem"][];
         };
         Item: {
             accessibleParking?: boolean | null;
@@ -377,6 +419,71 @@ export interface components {
             /** Format: uri */
             type?: string;
         };
+        RecommendationDestination: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+        };
+        RecommendationItem: {
+            availability?: components["schemas"]["Entry"];
+            breakdown?: components["schemas"]["Contribution"][];
+            facility?: components["schemas"]["Candidate"];
+            fee?: components["schemas"]["Estimate"];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            rank?: number;
+            reasons?: ("WITHIN_HOURS" | "PARTIAL_HOURS" | "HOURS_UNKNOWN" | "OUTSIDE_HOURS" | "OUTSIDE_RADIUS" | "LOCATION_UNKNOWN" | "FACILITY_NOT_FOUND" | "FEE_UNKNOWN" | "FRESH_AVAILABILITY_UNKNOWN" | "SOURCE_REPORTED" | "CURRENTLY_FULL" | "NEAR_DESTINATION" | "LOW_ESTIMATED_FEE")[];
+            /** Format: double */
+            score?: number;
+        };
+        RecommendationRequest: {
+            /** Format: date-time */
+            arrivalAt: string;
+            destination: components["schemas"]["RecommendationDestination"];
+            /** Format: int32 */
+            durationMinutes: number;
+            ids: string[];
+            /** @enum {string} */
+            mode: "BALANCED" | "DISTANCE" | "FEE" | "AVAILABILITY" | "CUSTOM";
+            partialScope?: boolean;
+            /** Format: int32 */
+            radiusMeters: number;
+            weights?: components["schemas"]["RecommendationWeightInput"];
+        };
+        RecommendationResult: {
+            /** Format: date-time */
+            arrivalAt?: string;
+            /** @enum {string|null} */
+            availabilityIssue?: "SOURCE_UNCONFIGURED" | "SOURCE_AUTH" | "SOURCE_LIMIT" | "SOURCE_TIMEOUT" | "SOURCE_HTTP" | "SOURCE_RESPONSE" | "INCOMPLETE_SNAPSHOT" | "REDIS_UNAVAILABLE" | "CACHE_INVALID" | "REFRESH_BUSY" | null;
+            /** Format: int32 */
+            durationMinutes?: number;
+            /** Format: date-time */
+            evaluatedAt?: string;
+            /** Format: int32 */
+            evaluatedCount?: number;
+            /** Format: int32 */
+            excludedCount?: number;
+            groups?: components["schemas"]["Group"][];
+            partialScope?: boolean;
+            /** Format: int32 */
+            radiusMeters?: number;
+            /** Format: int32 */
+            rankedCount?: number;
+            /** Format: int32 */
+            reviewCount?: number;
+            usesFreshAvailability?: boolean;
+            weights?: components["schemas"]["Weights"];
+        };
+        RecommendationWeightInput: {
+            /** Format: int32 */
+            availability?: number;
+            /** Format: int32 */
+            distance?: number;
+            /** Format: int32 */
+            fee?: number;
+        };
         Request: {
             ids: string[];
         };
@@ -409,6 +516,14 @@ export interface components {
             arrivalAt: string;
             /** Format: int32 */
             maxDurationMinutes: number;
+        };
+        Weights: {
+            /** Format: int32 */
+            availability?: number;
+            /** Format: int32 */
+            distance?: number;
+            /** Format: int32 */
+            fee?: number;
         };
         Window: {
             /** Format: date-time */
@@ -700,6 +815,48 @@ export interface operations {
                 };
             };
             /** @description 기본 데이터 저장소 조회 실패 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    queryParkingRecommendations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description 운영 및 정보 상태 그룹별 추천 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationResult"];
+                };
+            };
+            /** @description 추천 조건이 잘못됨 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description 시설 저장소 이용 불가 */
             503: {
                 headers: {
                     [name: string]: unknown;

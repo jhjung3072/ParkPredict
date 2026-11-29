@@ -15,6 +15,7 @@ type State = {
   sheetOpen: boolean;
   mapPreference: MapPreference;
   mapDisplay: MapDisplay | null;
+  comparison: { scope: string; ids: string[] } | null;
   select: (selection: State["selected"]) => void;
   toggle: (side: "left" | "right") => void;
   setMobileView: (view: State["mobileView"]) => void;
@@ -22,6 +23,8 @@ type State = {
   setSheetOpen: (open: boolean) => void;
   setMapPreference: (preference: MapPreference) => void;
   setMapDisplay: (display: MapDisplay) => void;
+  toggleComparison: (scope: string, id: string) => void;
+  clearComparison: () => void;
 };
 
 export const makeWorkspaceStore = (mobileView: State["mobileView"] = "list", mapPreference: MapPreference = "auto") => createStore<State>()((set) => ({
@@ -33,6 +36,7 @@ export const makeWorkspaceStore = (mobileView: State["mobileView"] = "list", map
   sheetOpen: false,
   mapPreference,
   mapDisplay: null,
+  comparison: null,
   select: (selection) => set(selection ? { selected: selection, rightOpen: true } : { selected: null, sheetOpen: false }),
   toggle: (side) => set((state) => side === "left" ? { leftOpen: !state.leftOpen } : { rightOpen: !state.rightOpen }),
   setMobileView: (view) => set({ mobileView: view }),
@@ -40,6 +44,12 @@ export const makeWorkspaceStore = (mobileView: State["mobileView"] = "list", map
   setSheetOpen: (sheetOpen) => set({ sheetOpen }),
   setMapPreference: (mapPreference) => set({ mapPreference }),
   setMapDisplay: (mapDisplay) => set({ mapDisplay }),
+  toggleComparison: (scope, id) => set(state => {
+    const ids = state.comparison?.scope === scope ? state.comparison.ids : [];
+    if (!ids.includes(id) && ids.length >= 3) return state;
+    return { comparison: { scope, ids: ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id] } };
+  }),
+  clearComparison: () => set({ comparison: null }),
 }));
 
 const WorkspaceContext = createContext<ReturnType<typeof makeWorkspaceStore> | null>(null);

@@ -18,6 +18,7 @@
 | 서울 현황과 Redis | [현황 명세](../specs/006-realtime-parking-availability/spec.md), [REST 계약](../specs/006-realtime-parking-availability/contracts/availability.md), [캐시 ADR](adr/0010-seoul-availability-cache.md) |
 | 한국교통안전공단과 다중 원천 | [명세](../specs/008-ts-parking-availability/spec.md), [연동 확인](../specs/008-ts-parking-availability/quickstart.md), [ADR](adr/0012-ts-availability.md) |
 | 예상 주차 요금과 운영 시간 | [요금 명세](../specs/007-parking-fee-estimation/spec.md), [REST 계약](../specs/007-parking-fee-estimation/contracts/fees.md), [요금 ADR](adr/0011-parking-fee-estimation.md) |
+| 설명 가능한 추천과 비교 | [추천 명세](../specs/009-parking-recommendation/spec.md), [REST 계약](../specs/009-parking-recommendation/contracts/recommendations.md), [추천 ADR](adr/0013-explainable-parking-recommendation.md) |
 | 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [기본 탐색](../specs/003-frontend-foundation/spec.md), [지도 탐색](../specs/004-interactive-parking-map/spec.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |

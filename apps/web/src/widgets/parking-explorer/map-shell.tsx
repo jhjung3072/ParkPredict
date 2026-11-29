@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import { lotPoint, validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/search";
 import { toneDetails, type AvailabilityIndex } from "@/entities/parking-lot/availability";
+import type { MapLabels } from "@/entities/parking-lot/recommendation";
 import type { FeeIndex, FeeTerms, MapDisplay } from "@/entities/parking-lot/pricing";
 import { PlaceSearch } from "@/features/destination-search/place-search";
 import type { Place } from "@/features/destination-search/places-api";
@@ -24,6 +25,7 @@ export const radiusLabel = (value: number) => value < 1000 ? `${value}m` : `${va
 export type MapProps = {
   rows: ParkingLot[];
   availability: AvailabilityIndex;
+  labels: MapLabels;
   fees: FeeIndex;
   terms?: FeeTerms;
   display: MapDisplay;
@@ -89,6 +91,7 @@ export function MapShell(props: MapProps) {
   const common = {
     controls, initialView: handoff?.view, initialSpatial: handoff?.spatial ?? "", rows: props.rows,
     availability: props.availability,
+    labels: props.labels,
     fees: props.fees, display: props.display,
     selected: props.selected, spatial, camera: handoff?.camera === props.camera ? null : props.camera,
     onStatus: setStatus, onSelect: props.onSelect,
@@ -154,8 +157,9 @@ export function MapShell(props: MapProps) {
           <label className="map-style-select map-display-select"><span className="sr-only">지도 표시 모드</span>
             <select value={props.display} onChange={(event) => {
               const mode = event.target.value;
-              if (mode === "base" || mode === "availability" || mode === "fee") props.onDisplay(mode);
-            }}><option value="base">기본정보</option><option value="availability">주차 현황</option><option value="fee">예상 요금</option></select>
+              if (mode === "base" || mode === "availability" || mode === "fee" || mode === "recommendation") props.onDisplay(mode);
+            }}><option value="base">기본정보</option><option value="availability">주차 현황</option><option value="fee">예상 요금</option>
+              <option value="recommendation">추천 순위</option></select>
           </label>
           <Button className="map-full" size="icon" aria-label={full ? "전체 지도 종료" : "전체 지도"} aria-pressed={full} onClick={props.onFull}>
             {full ? <Minimize size={17} /> : <Maximize size={17} />}
@@ -202,6 +206,7 @@ export function MapShell(props: MapProps) {
           <i aria-hidden="true" className="availability-map-key" style={{ background: value.fill }}>{value.symbol}</i>{value.label}
         </span>) : null}</div>
       {props.display === "fee" && props.terms ? <p>확대하면 개별 예상 요금이 표시됩니다. 시설 묶음 숫자는 시설 수입니다.</p> : null}
+      {props.labels.size ? <p className="recommend-map-key">추천 상위 시설과 비교 시설은 청록색 라벨로 표시합니다.</p> : null}
       {ready ? <p role="status">{pending ? "주차장 조회 중" : `지도에 표시할 수 있는 시설 ${count}개`}
         {truncated ? " · 최대 300건까지만 조회됩니다. 확대해 다시 검색하세요." : null}
         {!pending && !failed && canSearch && !committed ? " · 현재 영역 검색 가능" : null}

@@ -5,9 +5,10 @@ import type { AvailabilityEntry } from "@/entities/parking-lot/availability";
 import { feeTermsKey, type FeeEstimate, type FeeTerms } from "@/entities/parking-lot/pricing";
 import { FacilityAvailability } from "./parking-availability";
 import { FeeDetail } from "./fee-detail";
+import type { ReactNode } from "react";
 
-export function DetailContent({ lot, availability, fees: estimate, terms }: {
-  lot: ParkingDetail; availability?: AvailabilityEntry; fees?: FeeEstimate; terms?: FeeTerms;
+export function DetailContent({ lot, availability, fees: estimate, terms, recommendation }: {
+  lot: ParkingDetail; availability?: AvailabilityEntry; fees?: FeeEstimate; terms?: FeeTerms; recommendation?: ReactNode;
 }) {
   const fees = lot.feeTerms;
   const time = lot.operatingHours;
@@ -22,6 +23,7 @@ export function DetailContent({ lot, availability, fees: estimate, terms }: {
         <CalendarDays size={13} aria-hidden="true" />기준일 {lot.referenceDate}
       </time> : null}</div>
     </header>
+    {recommendation}
     {terms ? <FeeDetail key={`${lot.id}/${feeTermsKey(terms)}`} terms={terms} item={estimate} /> : null}
     <FacilityAvailability item={availability} />
     <div className="facility-location"><MapPin size={16} aria-hidden="true" /><div>

@@ -141,6 +141,51 @@
         },
         "type": "object"
       },
+      "Candidate": {
+        "properties": {
+          "distanceM": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "totalSpaces": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Contribution": {
+        "properties": {
+          "appliedWeight": {
+            "format": "double",
+            "type": "number"
+          },
+          "criterion": {
+            "enum": [
+              "DISTANCE",
+              "FEE",
+              "AVAILABILITY"
+            ],
+            "type": "string"
+          },
+          "points": {
+            "format": "double",
+            "type": "number"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "Detail": {
         "properties": {
           "accessibleParking": {
@@ -469,6 +514,37 @@
         },
         "type": "object"
       },
+      "Group": {
+        "properties": {
+          "band": {
+            "enum": [
+              "RANKED",
+              "PARTIAL",
+              "REVIEW",
+              "EXCLUDED"
+            ],
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "enum": [
+                "DISTANCE",
+                "FEE",
+                "AVAILABILITY"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Item": {
         "properties": {
           "accessibleParking": {
@@ -707,6 +783,223 @@
         },
         "type": "object"
       },
+      "RecommendationDestination": {
+        "properties": {
+          "latitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "RecommendationItem": {
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/Entry"
+          },
+          "breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/Contribution"
+            },
+            "type": "array"
+          },
+          "facility": {
+            "$ref": "#/components/schemas/Candidate"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/Estimate"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "enum": [
+                "WITHIN_HOURS",
+                "PARTIAL_HOURS",
+                "HOURS_UNKNOWN",
+                "OUTSIDE_HOURS",
+                "OUTSIDE_RADIUS",
+                "LOCATION_UNKNOWN",
+                "FACILITY_NOT_FOUND",
+                "FEE_UNKNOWN",
+                "FRESH_AVAILABILITY_UNKNOWN",
+                "SOURCE_REPORTED",
+                "CURRENTLY_FULL",
+                "NEAR_DESTINATION",
+                "LOW_ESTIMATED_FEE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "RecommendationRequest": {
+        "properties": {
+          "arrivalAt": {
+            "format": "date-time",
+            "minLength": 1,
+            "pattern": "20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::00)?(?:Z|[+-][0-9]{2}:[0-9]{2})",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/RecommendationDestination"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ids": {
+            "items": {
+              "minLength": 1,
+              "pattern": "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",
+              "type": "string"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "BALANCED",
+              "DISTANCE",
+              "FEE",
+              "AVAILABILITY",
+              "CUSTOM"
+            ],
+            "type": "string"
+          },
+          "partialScope": {
+            "type": "boolean"
+          },
+          "radiusMeters": {
+            "format": "int32",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/RecommendationWeightInput"
+          }
+        },
+        "required": [
+          "arrivalAt",
+          "destination",
+          "durationMinutes",
+          "ids",
+          "mode",
+          "radiusMeters"
+        ],
+        "type": "object"
+      },
+      "RecommendationResult": {
+        "properties": {
+          "arrivalAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "availabilityIssue": {
+            "enum": [
+              "SOURCE_UNCONFIGURED",
+              "SOURCE_AUTH",
+              "SOURCE_LIMIT",
+              "SOURCE_TIMEOUT",
+              "SOURCE_HTTP",
+              "SOURCE_RESPONSE",
+              "INCOMPLETE_SNAPSHOT",
+              "REDIS_UNAVAILABLE",
+              "CACHE_INVALID",
+              "REFRESH_BUSY"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "evaluatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "evaluatedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "excludedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "type": "array"
+          },
+          "partialScope": {
+            "type": "boolean"
+          },
+          "radiusMeters": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rankedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reviewCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "usesFreshAvailability": {
+            "type": "boolean"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "type": "object"
+      },
+      "RecommendationWeightInput": {
+        "properties": {
+          "availability": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "distance": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fee": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Request": {
         "properties": {
           "ids": {
@@ -821,6 +1114,23 @@
           "arrivalAt",
           "maxDurationMinutes"
         ],
+        "type": "object"
+      },
+      "Weights": {
+        "properties": {
+          "availability": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "distance": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fee": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "Window": {
@@ -1740,6 +2050,57 @@
         "summary": "목적지 반경 주차장",
         "tags": [
           "parking-search-controller"
+        ]
+      }
+    },
+    "/api/v1/parking-lots/recommendations/query": {
+      "post": {
+        "operationId": "queryParkingRecommendations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResult"
+                }
+              }
+            },
+            "description": "운영 및 정보 상태 그룹별 추천"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "추천 조건이 잘못됨"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "시설 저장소 이용 불가"
+          }
+        },
+        "summary": "현재 조회 범위의 설명 가능한 추천",
+        "tags": [
+          "parking-recommendation-controller"
         ]
       }
     },

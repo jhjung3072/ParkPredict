@@ -4,6 +4,7 @@ import { emptyFees, feeLabel, type FeeIndex } from "@/entities/parking-lot/prici
 import { availabilityLabels, availabilityTone, emptyAvailability, toneDetails,
   type AvailabilityIndex, type AvailabilityTone } from "@/entities/parking-lot/availability";
 import { latLng, type KakaoMaps, type KakaoMap, type Marker } from "./kakao-sdk";
+import { emptyMapLabels, type MapLabels } from "@/entities/parking-lot/recommendation";
 
 export const clusterLevel = 7;
 
@@ -20,29 +21,61 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
   const highlight = markerImage(sdk, "selected");
   const images = new Map<string, ReturnType<typeof markerImage>>();
   const prices = new Map<string, ReturnType<typeof markerImage>>();
+  const badges = new Map<string, { marker: Marker; click: () => void; label: string; point: Point }>();
   const clusterer = new sdk.MarkerClusterer({
     map, gridSize: 60, minLevel: clusterLevel, minClusterSize: 3, averageCenter: true,
     styles: [{ width: "38px", height: "38px", lineHeight: "34px", textAlign: "center", fontWeight: "700",
       border: "2px solid #fff", borderRadius: "50%", boxShadow: "0 2px 7px #1e3a5f66", color: "#fff", background: "#174f90" }],
   });
 
-  function dispose(entry: Entry) {
+  function dispose(entry: { marker: Marker; click: () => void }) {
     sdk.event.removeListener(entry.marker, "click", entry.click);
     entry.marker.setMap(null);
   }
 
-  function priceImage(selected: boolean, label: string) {
-    const key = `${label}/${selected}`;
+  function priceImage(selected: boolean, label: string, badge = false) {
+    const key = `${label}/${selected}/${badge}`;
     const existing = prices.get(key);
     if (existing) return existing;
     const width = Math.max(51, label.length * 8 + 13);
-    const stroke = selected ? "#ffd37e" : "#cbb8ff";
-    const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="30"><rect x="1" y="1" width="${width - 2}" height="24" rx="6" fill="#35275d" stroke="${stroke}" stroke-width="${selected ? 2 : 1}"/><text x="${width / 2}" y="17" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="white">${label}</text><path d="M${width / 2 - 4} 25h8l-4 4Z" fill="${stroke}"/></svg>`;
+    const stroke = badge ? "#92e5f9" : selected ? "#ffd37e" : "#cbb8ff";
+    const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="30"><rect x="1" y="1" width="${width - 2}" height="24" rx="6" fill="${badge ? "#13495c" : "#35275d"}" stroke="${stroke}" stroke-width="${selected ? 2 : 1}"/><text x="${width / 2}" y="17" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="white">${label}</text><path d="M${width / 2 - 4} 25h8l-4 4Z" fill="${stroke}"/></svg>`;
     const created = new sdk.MarkerImage(`data:image/svg+xml,${encodeURIComponent(artwork)}`, new sdk.Size(width, 30),
-      { offset: new sdk.Point(width / 2, 29) });
+      { offset: new sdk.Point(width / 2, badge ? -4 : 29) });
     if (prices.size >= 512) prices.clear();
     prices.set(key, created);
     return created;
+  }
+
+  function updateBadges(labels: MapLabels) {
+    for (const [id, badge] of badges) {
+      if (labels.has(id) && entries.has(id)) continue;
+      dispose(badge);
+      badges.delete(id);
+    }
+    for (const [id, label] of labels) {
+      const entry = entries.get(id);
+      if (!entry) continue;
+      const old = badges.get(id);
+      if (!old) {
+        const click = () => onSelect(id);
+        const marker = new sdk.Marker({ title: label, position: latLng(sdk, entry.point), clickable: true,
+          image: priceImage(false, label, true), zIndex: 11 });
+        sdk.event.addListener(marker, "click", click);
+        marker.setMap(map);
+        badges.set(id, { marker, click, label, point: entry.point });
+      } else {
+        if (old.label !== label) {
+          old.marker.setTitle(label);
+          old.marker.setImage(priceImage(false, label, true));
+          old.label = label;
+        }
+        if (old.point.latitude !== entry.point.latitude || old.point.longitude !== entry.point.longitude) {
+          old.marker.setPosition(latLng(sdk, entry.point));
+          old.point = entry.point;
+        }
+      }
+    }
   }
 
   function image(selected: boolean, tone?: AvailabilityTone, price?: string) {
@@ -62,7 +95,8 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
   }
 
   return {
-    update(rows: ParkingLot[], selected: string | null, availability: AvailabilityIndex = emptyAvailability, fees: FeeIndex = emptyFees) {
+    update(rows: ParkingLot[], selected: string | null, availability: AvailabilityIndex = emptyAvailability, fees: FeeIndex = emptyFees,
+      labels: MapLabels = emptyMapLabels) {
       const seen = new Set<string>();
       const add: Marker[] = [];
       const remove: Marker[] = [];
@@ -120,6 +154,7 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
       if (add.length) clusterer.addMarkers(add, true);
       if (moved || add.length || remove.length) clusterer.redraw();
       for (const marker of standalone) marker.setMap(map);
+      updateBadges(labels);
       return seen.size;
     },
     dispose() {
@@ -127,6 +162,8 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
       clusterer.setMap?.(null);
       for (const entry of entries.values()) dispose(entry);
       entries.clear();
+      for (const entry of badges.values()) dispose(entry);
+      badges.clear();
     },
   };
 }

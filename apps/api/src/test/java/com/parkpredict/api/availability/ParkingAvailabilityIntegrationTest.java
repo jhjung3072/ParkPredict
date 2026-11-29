@@ -316,6 +316,42 @@ class ParkingAvailabilityIntegrationTest {
         }
     }
 
+    @Test
+    void recommendationReadsOnlyCachedAvailabilityAndSurvivesRedisFailure() throws Exception {
+        link();
+        jdbc.update("""
+            UPDATE parkpredict.parking_lot SET location=ST_SetSRID(ST_MakePoint(126.978,37.56),4326),
+             location_status='VALID',fee_type='FREE',
+             operating_hours='{"days":["평일","토요일","공휴일"],"weekdayOpen":"00:00","weekdayClose":"23:59","saturdayOpen":"00:00","saturdayClose":"23:59","holidayOpen":"00:00","holidayClose":"23:59"}'
+            WHERE id=?
+            """, B);
+        var body = JSON.writeValueAsString(Map.of("ids", List.of(A, B, B), "mode", "BALANCED",
+            "destination", Map.of("longitude", 126.978, "latitude", 37.56), "radiusMeters", 1000,
+            "arrivalAt", "2026-12-01T11:00:00+09:00", "durationMinutes", 60));
+        var route = "/api/v1/parking-lots/recommendations/query";
+        clearInvocations(named);
+        var result = post(route, body, 200);
+        assertThat(result.path("evaluatedCount").asInt()).isEqualTo(2);
+        assertThat(result.path("rankedCount").asInt()).isEqualTo(1);
+        assertThat(result.path("excludedCount").asInt()).isEqualTo(1);
+        assertThat(result.at("/groups/0/items/0/facility/distanceM").asDouble()).isZero();
+        assertThat(result.at("/groups/0/items/0/fee/amountWon").asInt()).isZero();
+        assertThat(result.path("usesFreshAvailability").asBoolean()).isFalse();
+        verify(named, times(3)).query(anyString(), anyMap(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any());
+        assertThat(CALLS).hasValue(0);
+        assertThat(commands.hasKey(AvailabilitySnapshotCache.SNAPSHOT)).isFalse();
+        post(route, body.replace("\"durationMinutes\":60", "\"durationMinutes\":60.5"), 400);
+        redis.execInContainer("redis-cli", "CLIENT", "PAUSE", "800", "ALL");
+        try {
+            var degraded = post(route, body, 200);
+            assertThat(degraded.path("availabilityIssue").asString()).isEqualTo("REDIS_UNAVAILABLE");
+            assertThat(degraded.path("rankedCount").asInt()).isEqualTo(1);
+            assertThat(CALLS).hasValue(0);
+        } finally {
+            redis.execInContainer("redis-cli", "CLIENT", "UNPAUSE");
+        }
+    }
+
     private SeoulMappingRepository.Match link() {
         var local = SeoulFacilityMatcherTest.guide("177777", 0.0, 0.0);
         var live = SeoulRow.read(JSON.readTree(row("42", Instant.now().minusSeconds(30))), true);
@@ -344,8 +380,12 @@ class ParkingAvailabilityIntegrationTest {
     private URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
 
     private JsonNode post(String body, int status) throws Exception {
+        return post(ROUTE, body, status);
+    }
+
+    private JsonNode post(String route, String body, int status) throws Exception {
         try (var client = HttpClient.newHttpClient()) {
-            var response = client.send(HttpRequest.newBuilder(uri(ROUTE)).header("Content-Type", "application/json")
+            var response = client.send(HttpRequest.newBuilder(uri(route)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
             assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
             if (status == 200) assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");

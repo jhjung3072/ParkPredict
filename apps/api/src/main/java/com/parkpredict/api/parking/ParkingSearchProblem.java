@@ -2,7 +2,7 @@ package com.parkpredict.api.parking;
 
 import org.springframework.http.HttpStatus;
 
-final class ParkingSearchProblem extends RuntimeException {
+public final class ParkingSearchProblem extends RuntimeException {
     final HttpStatus status;
     final String code;
     final String field;
@@ -16,7 +16,7 @@ final class ParkingSearchProblem extends RuntimeException {
         this.fieldCode = fieldCode;
     }
 
-    static ParkingSearchProblem invalid(String field, String fieldCode) {
+    public static ParkingSearchProblem invalid(String field, String fieldCode) {
         return new ParkingSearchProblem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", field, fieldCode);
     }
 

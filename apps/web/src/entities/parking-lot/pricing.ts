@@ -14,7 +14,7 @@ const money = count.max(Number.MAX_SAFE_INTEGER).nullable();
 const segment = z.object({ fromMinute: count, throughMinute: count, amountWon: money, status, reason: reasons });
 const breakdown = z.object({ baseMinutes: count, baseWon: count, excessMinutes: count, extraMinutes: count.nullish(),
   extraUnitWon: count.nullish(), extraUnits: count, extraSubtotalWon: count });
-const entry = z.object({
+export const feeEstimateSchema = z.object({
   id: z.uuid(), status, reason: reasons, amountWon: money, sourceDataDate: z.iso.date().nullish(),
   breakdown: breakdown.nullish(),
   passes: z.object({ dayPermitHours: count.nullish(), dayPermitWon: count.nullish(), monthlyPermitWon: count.nullish() }).nullish(),
@@ -22,15 +22,15 @@ const entry = z.object({
   operating: z.object({ status: operating, reason: z.string(), windows: z.array(z.object({ open: instant, close: instant })) }),
 });
 const batchShape = z.object({ currency: z.literal("KRW"), arrivalAt: instant, departureAt: instant,
-  durationMinutes: z.number().int().min(1).max(maxStay), items: z.array(entry).max(feeLimit) });
+  durationMinutes: z.number().int().min(1).max(maxStay), items: z.array(feeEstimateSchema).max(feeLimit) });
 const seriesShape = z.object({ id: z.uuid(), arrivalAt: instant, maxDurationMinutes: count, currency: z.literal("KRW"),
   segments: z.array(segment).min(1).max(maxStay) });
 
 export type FeeTerms = { arrivalLocal: string; durationMinutes: number };
-export type FeeEstimate = z.infer<typeof entry>;
+export type FeeEstimate = z.infer<typeof feeEstimateSchema>;
 export type FeeSegment = z.infer<typeof segment>;
 export type FeeIndex = ReadonlyMap<string, FeeEstimate>;
-export type MapDisplay = "base" | "availability" | "fee";
+export type MapDisplay = "base" | "availability" | "fee" | "recommendation";
 export const emptyFees: FeeIndex = new Map();
 const korea = "Asia/Seoul";
 const labelTime = new Intl.DateTimeFormat("ko-KR", {

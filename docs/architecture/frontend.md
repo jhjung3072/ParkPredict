@@ -1,5 +1,7 @@
 # 프론트엔드 구조와 상태
 
+추천 가중치 초안은 설정 컴포넌트에 두고 확정 실행만 TanStack Query로 보낸다. 결과는 검색 범위·시설 UUID·예정 조건·선호 기준에 묶인다. 비교 시설 UUID와 지도 표시 모드는 Zustand에 둔다. 추천·비교 지도 라벨은 두 엔진 모두 기존 공간 마커와 분리한다. [추천 계약](../../specs/009-parking-recommendation/contracts/recommendations.md)
+
 Next.js App Router의 페이지와 레이아웃은 서버 컴포넌트다. 루트 레이아웃이 테마 쿠키를 최초 HTML에 반영하고, 탐색 작업공간에서 URL·Query·선택과 패널을 조작한다. 목록은 브라우저 Query에서 요청하므로 서버 QueryClient의 prefetch·hydration 비용이 없다.
 
 | 계층 | 책임 |

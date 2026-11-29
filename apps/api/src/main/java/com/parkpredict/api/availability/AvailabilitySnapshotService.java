@@ -65,6 +65,20 @@ class AvailabilitySnapshotService {
         }
     }
 
+    Result peek() {
+        try {
+            var read = cache.read();
+            if (read.corrupt()) return new Result(null, NONE, CACHE_INVALID);
+            var snapshot = read.snapshot();
+            if (snapshot == null) return new Result(null, NONE, null);
+            var issue = cache.coolingDown().orElse(null);
+            var usable = fallback(snapshot, issue);
+            return usable.snapshot() != null && issue == null ? new Result(snapshot, HIT, null) : usable;
+        } catch (DataAccessException failure) {
+            return new Result(null, NONE, REDIS_UNAVAILABLE);
+        }
+    }
+
     private Result refresh(SeoulRow.Snapshot previous, boolean corrupt) {
         var token = UUID.randomUUID().toString();
         if (!cache.tryLock(token, policy.lockFor())) return awaitRedis(previous, corrupt ? CACHE_INVALID : REFRESH_BUSY);

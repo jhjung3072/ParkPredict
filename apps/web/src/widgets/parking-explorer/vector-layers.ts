@@ -7,6 +7,8 @@ import type { Spatial } from "@/entities/parking-lot/search";
 import { spatialSignature, type VectorStyle } from "./map-engine";
 import { destinationFeatures, parkingFeatures, sameParking } from "./vector-geojson";
 import { createFeeLayer } from "./vector-fees";
+import { createRecommendationLayer } from "./vector-recommendation";
+import { emptyMapLabels, type MapLabels } from "@/entities/parking-lot/recommendation";
 
 const parking = "pp-parking";
 const selection = "pp-selection";
@@ -36,6 +38,7 @@ function statusSymbols(source: string): LayerSpecification[] {
 
 export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: () => void) {
   const updateFees = createFeeLayer(map, style, onDataError);
+  const updateRecommendation = createRecommendationLayer(map, style, onDataError);
   let lastData = parkingFeatures([]);
   let lastRows: ParkingLot[] | undefined;
   let lastSelection = "";
@@ -130,7 +133,7 @@ export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: ()
   return {
     attach,
     update(rows: ParkingLot[], id: string | null, spatial?: Spatial, availability: AvailabilityIndex = emptyAvailability,
-      fees: FeeIndex = emptyFees, feeDisplay = false) {
+      fees: FeeIndex = emptyFees, feeDisplay = false, labels: MapLabels = emptyMapLabels) {
       if (rows !== lastRows) {
         lastRows = rows;
         const data = parkingFeatures(rows);
@@ -152,6 +155,7 @@ export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: ()
       }
       updateAvailability(availability, row?.id);
       updateFees(lastData, fees, row?.id ?? null, feeDisplay);
+      updateRecommendation(lastData, labels);
       const nextDestination = spatial?.mode === "radius" ? spatialSignature(spatial) : "";
       const destinationSource = map.getSource<GeoJSONSource>(destination);
       if (destinationSource && nextDestination !== lastDestination) {

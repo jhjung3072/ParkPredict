@@ -59,6 +59,14 @@ class ParkingSearchRepository {
         }).toList();
     }
 
+    List<ParkingRecommendationCatalog.Candidate> candidates(List<UUID> ids, double longitude, double latitude) {
+        var distance = distance(new ParkingSearchCriteria.Position(longitude, latitude));
+        return new JPAQueryFactory(entityManager).select(LOT.id, LOT.name, LOT.totalSpaces, distance)
+            .from(LOT).where(LOT.id.in(ids)).fetch().stream().map(row ->
+                new ParkingRecommendationCatalog.Candidate(row.get(LOT.id), row.get(LOT.name),
+                    row.get(LOT.totalSpaces), row.get(distance))).toList();
+    }
+
     private static BooleanBuilder predicates(ParkingSearchCriteria criteria) {
         var filters = new BooleanBuilder();
         if (criteria.name() != null) filters.and(LOT.name.containsIgnoreCase(criteria.name()));

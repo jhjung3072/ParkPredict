@@ -7,16 +7,16 @@ const count = z.number().int().nonnegative().nullish();
 const status = z.enum(["AVAILABLE", "CONGESTED", "FULL", "STALE", "UNKNOWN", "UNSUPPORTED", "UNLINKED", "REPORTED", "ERROR"]);
 const issue = z.enum(["SOURCE_UNCONFIGURED", "SOURCE_AUTH", "SOURCE_LIMIT", "SOURCE_TIMEOUT", "SOURCE_HTTP", "SOURCE_RESPONSE",
   "INCOMPLETE_SNAPSHOT", "REDIS_UNAVAILABLE", "CACHE_INVALID", "REFRESH_BUSY"]);
-const entry = z.object({
+export const availabilityEntrySchema = z.object({
   id: z.uuid(), status, totalSpaces: count, occupiedSpaces: count, availableSpaces: count, reportedAvailableSpaces: count,
   occupancyRate: z.number().min(0).max(1).nullish(), observedAt: date, fetchedAt: date, freshUntil: date, usableUntil: date,
   freshness: z.enum(["FRESH", "STALE", "UNKNOWN"]), source: z.string().nullish(),
 });
-const shape = z.object({ items: z.array(entry).max(300), issue: issue.nullish(), queriedAt: z.iso.datetime(),
+const shape = z.object({ items: z.array(availabilityEntrySchema).max(300), issue: issue.nullish(), queriedAt: z.iso.datetime(),
   cache: z.enum(["NONE", "HIT", "REFRESHED", "STALE"]) });
 export const availabilityLimit = 300;
 
-export type AvailabilityEntry = z.infer<typeof entry>;
+export type AvailabilityEntry = z.infer<typeof availabilityEntrySchema>;
 export type AvailabilityIssue = NonNullable<components["schemas"]["AvailabilityResponse"]["issue"]>;
 export type AvailabilityIndex = ReadonlyMap<string, AvailabilityEntry>;
 export type AvailabilityTone = "available" | "congested" | "full" | "neutral";

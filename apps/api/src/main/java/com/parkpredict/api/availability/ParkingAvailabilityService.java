@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import static com.parkpredict.api.availability.AvailabilityResponse.Status.*;
 
 @Service
-class ParkingAvailabilityService {
+public class ParkingAvailabilityService {
     private final SeoulMappingRepository mappings;
     private final AvailabilitySnapshotService snapshots;
     private final TsMappingRepository tsMappings;
@@ -44,6 +44,14 @@ class ParkingAvailabilityService {
     }
 
     AvailabilityResponse query(List<UUID> requested) {
+        return query(requested, true);
+    }
+
+    public AvailabilityResponse cached(List<UUID> requested) {
+        return query(requested, false);
+    }
+
+    private AvailabilityResponse query(List<UUID> requested, boolean refresh) {
         var ids = new LinkedHashSet<>(requested);
         var linked = mappings.lookup(ids);
         var ts = tsMappings == null ? java.util.Map.<UUID, TsMappingRepository.Link>of() : tsMappings.lookup(ids);
@@ -52,13 +60,13 @@ class ParkingAvailabilityService {
         AvailabilitySnapshotService.Result tsResult;
         if (!linked.isEmpty() && !ts.isEmpty()) {
             try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-                var seoul = CompletableFuture.supplyAsync(snapshots::get, executor);
-                tsResult = tsSnapshots.get();
+                var seoul = CompletableFuture.supplyAsync(() -> resolve(snapshots, refresh), executor);
+                tsResult = resolve(tsSnapshots, refresh);
                 seoulResult = seoul.join();
             }
         } else {
-            seoulResult = linked.isEmpty() ? none : snapshots.get();
-            tsResult = ts.isEmpty() ? none : tsSnapshots.get();
+            seoulResult = linked.isEmpty() ? none : resolve(snapshots, refresh);
+            tsResult = ts.isEmpty() ? none : resolve(tsSnapshots, refresh);
         }
         var now = clock.instant();
         var entries = ids.stream().map(id -> {
@@ -77,7 +85,7 @@ class ParkingAvailabilityService {
                                               AvailabilitySnapshotService.Result result, Instant now) {
         if (link == null) return AvailabilityResponse.Entry.unavailable(id, UNLINKED);
         var snapshot = result.snapshot();
-        if (snapshot == null) return AvailabilityResponse.Entry.unavailable(id, ERROR);
+        if (snapshot == null) return AvailabilityResponse.Entry.unavailable(id, result.issue() == null ? UNKNOWN : ERROR);
         var row = snapshot.rows().get(link.code());
         if (row == null || !SeoulFacilityMatcher.sameScope(row, link.name(), link.address(), link.type(), link.total())
             || !validCounts(row) || row.observedAt() == null || row.observedAt().isAfter(snapshot.fetchedAt())
@@ -102,7 +110,7 @@ class ParkingAvailabilityService {
     private AvailabilityResponse.Entry tsEntry(UUID id, TsMappingRepository.Link link, AvailabilitySnapshotService.Result result, Instant now) {
         String source = "TS-15099883";
         var snapshot = result.snapshot();
-        if (snapshot == null) return AvailabilityResponse.Entry.unavailable(id, ERROR, source);
+        if (snapshot == null) return AvailabilityResponse.Entry.unavailable(id, result.issue() == null ? UNKNOWN : ERROR, source);
         var row = snapshot.reports().get(link.code());
         var expires = snapshot.fetchedAt().plus(policy.retainFor());
         if (row == null || !row.valid() || row.total() != link.total() || !expires.isAfter(now)) {
@@ -110,6 +118,9 @@ class ParkingAvailabilityService {
         }
         return new AvailabilityResponse.Entry(id, REPORTED, AvailabilityResponse.Freshness.UNKNOWN, row.total(),
             null, null, null, null, snapshot.fetchedAt(), null, expires, source, row.available());
+    }
+    private static AvailabilitySnapshotService.Result resolve(AvailabilitySnapshotService source, boolean refresh) {
+        return refresh ? source.get() : source.peek();
     }
     private boolean validCounts(SeoulRow row) {
         return ("1".equals(row.linked()) || "2".equals(row.linked()) || "3".equals(row.linked()))

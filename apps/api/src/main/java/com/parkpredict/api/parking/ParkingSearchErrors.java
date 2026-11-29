@@ -3,6 +3,7 @@ package com.parkpredict.api.parking;
 import com.parkpredict.api.availability.ParkingAvailabilityController;
 import com.parkpredict.api.pricing.FeeRequestProblem;
 import com.parkpredict.api.pricing.ParkingFeeController;
+import com.parkpredict.api.recommendation.ParkingRecommendationController;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -18,7 +19,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-@RestControllerAdvice(assignableTypes = {ParkingSearchController.class, ParkingAvailabilityController.class, ParkingFeeController.class})
+@RestControllerAdvice(assignableTypes = {ParkingSearchController.class, ParkingAvailabilityController.class,
+    ParkingFeeController.class, ParkingRecommendationController.class})
 class ParkingSearchErrors {
     @ExceptionHandler(ParkingSearchProblem.class)
     Problem searchFailure(ParkingSearchProblem failure) {
