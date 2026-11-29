@@ -41,6 +41,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parking-lots/fee-estimates/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 조회한 시설의 예상 요금을 일괄 계산 */
+        post: operations["queryParkingFeeEstimates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parking-lots/map": {
         parameters: {
             query?: never;
@@ -98,6 +115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parking-lots/{id}/fee-estimates/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 한 시설의 체류 시간별 예상 요금 구간 계산 */
+        post: operations["getParkingFeeSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/places/search": {
         parameters: {
             query?: never;
@@ -127,6 +161,42 @@ export interface components {
             items: components["schemas"]["Entry"][];
             /** Format: date-time */
             queriedAt: string;
+        };
+        Batch: {
+            /** Format: date-time */
+            arrivalAt?: string;
+            currency?: string;
+            /** Format: date-time */
+            departureAt?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            items?: components["schemas"]["Estimate"][];
+        };
+        BatchRequest: {
+            /**
+             * Format: date-time
+             * @description 분 단위 오프셋 ISO 8601 도착 시각
+             */
+            arrivalAt: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            ids: string[];
+        };
+        Breakdown: {
+            /** Format: int32 */
+            baseMinutes?: number;
+            /** Format: int32 */
+            baseWon?: number;
+            /** Format: int32 */
+            excessMinutes?: number;
+            /** Format: int32 */
+            extraMinutes?: number;
+            /** Format: int64 */
+            extraSubtotalWon?: number;
+            /** Format: int32 */
+            extraUnitWon?: number;
+            /** Format: int64 */
+            extraUnits?: number;
         };
         Detail: {
             accessibleParking?: boolean | null;
@@ -185,6 +255,29 @@ export interface components {
             /** Format: date-time */
             usableUntil?: string | null;
         };
+        Estimate: {
+            /** Format: int64 */
+            amountWon?: number | null;
+            assumptions?: ("CONTINUOUS_STAY" | "STARTED_UNIT_ROUNDING" | "DISCOUNTS_EXCLUDED" | "PASSES_EXCLUDED")[];
+            breakdown?: components["schemas"]["Breakdown"];
+            /** Format: uuid */
+            id?: string;
+            operating?: components["schemas"]["Evaluation"];
+            passes?: components["schemas"]["PassReference"];
+            /** @enum {string} */
+            reason?: "SOURCE_FREE" | "STARTED_UNIT_ESTIMATE" | "MISSING_FEE_TYPE" | "MIXED_POLICY" | "MISSING_BASE" | "INVALID_BASE" | "MISSING_EXTRA" | "INVALID_EXTRA" | "CONFLICTING_FREE_POLICY" | "FACILITY_NOT_FOUND";
+            /** Format: date */
+            sourceDataDate?: string | null;
+            /** @enum {string} */
+            status?: "ESTIMATED" | "FREE" | "UNSUPPORTED" | "INSUFFICIENT_DATA" | "INVALID_POLICY" | "NOT_FOUND";
+        };
+        Evaluation: {
+            /** @enum {string} */
+            reason?: "COVERED" | "OVERLAP" | "OUTSIDE" | "MISSING_INTERVAL" | "UNVERIFIED_CALENDAR";
+            /** @enum {string} */
+            status?: "WITHIN_HOURS" | "PARTIAL" | "OUTSIDE_HOURS" | "UNKNOWN";
+            windows?: components["schemas"]["Window"][];
+        };
         FieldIssue: {
             code?: string;
             field?: string;
@@ -222,6 +315,14 @@ export interface components {
             items?: components["schemas"]["Item"][];
             nextCursor?: string | null;
             truncated?: boolean;
+        };
+        PassReference: {
+            /** Format: int32 */
+            dayPermitHours?: number;
+            /** Format: int32 */
+            dayPermitWon?: number;
+            /** Format: int32 */
+            monthlyPermitWon?: number;
         };
         Place: {
             address?: string;
@@ -273,6 +374,42 @@ export interface components {
         };
         Request: {
             ids: string[];
+        };
+        Segment: {
+            /** Format: int64 */
+            amountWon?: number;
+            /** Format: int32 */
+            fromMinute?: number;
+            /** @enum {string} */
+            reason?: "SOURCE_FREE" | "STARTED_UNIT_ESTIMATE" | "MISSING_FEE_TYPE" | "MIXED_POLICY" | "MISSING_BASE" | "INVALID_BASE" | "MISSING_EXTRA" | "INVALID_EXTRA" | "CONFLICTING_FREE_POLICY" | "FACILITY_NOT_FOUND";
+            /** @enum {string} */
+            status?: "ESTIMATED" | "FREE" | "UNSUPPORTED" | "INSUFFICIENT_DATA" | "INVALID_POLICY" | "NOT_FOUND";
+            /** Format: int32 */
+            throughMinute?: number;
+        };
+        Series: {
+            /** Format: date-time */
+            arrivalAt?: string;
+            currency?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            maxDurationMinutes?: number;
+            segments?: components["schemas"]["Segment"][];
+            /** Format: date */
+            sourceDataDate?: string | null;
+        };
+        SeriesRequest: {
+            /** Format: date-time */
+            arrivalAt: string;
+            /** Format: int32 */
+            maxDurationMinutes: number;
+        };
+        Window: {
+            /** Format: date-time */
+            close?: string;
+            /** Format: date-time */
+            open?: string;
         };
     };
     responses: never;
@@ -385,6 +522,48 @@ export interface operations {
                 };
             };
             /** @description 시설 매핑 저장소 조회 실패 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    queryParkingFeeEstimates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchRequest"];
+            };
+        };
+        responses: {
+            /** @description 시설별 예상 요금, 근거와 운영 상태 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description 날짜·시간 또는 요청의 형식이 잘못됨 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description 시설 기본정보 저장소 이용 불가 */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -565,6 +744,59 @@ export interface operations {
                 };
             };
             /** @description 기본 데이터 저장소 조회 실패 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getParkingFeeSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description 양끝 분을 포함한 연속 금액 구간 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series"];
+                };
+            };
+            /** @description 날짜·시간 또는 요청의 형식이 잘못됨 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description 시설 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description 시설 기본정보 저장소 이용 불가 */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -4,7 +4,8 @@
 2. 검색·시설 상세와 관제형 작업공간을 웹에 연결하고 Kakao 지도, 지도 영역 및 목적지 반경을 적용합니다. [웹 탐색 명세](../../specs/003-frontend-foundation/spec.md) · [지도 탐색 명세](../../specs/004-interactive-parking-map/spec.md)
    - STEP 9-1. MapLibre 기반 전문 관제 지도 및 커스텀 벡터 스타일 구축. [벡터 지도 명세](../../specs/005-vector-map-styling/spec.md)
 3. STEP 10에서 명시적 서울 현황 조회와 Redis 캐시를 구현합니다. 공식 HTTPS와 승인 응답을 확인하면 실제 시설 매핑을 검토합니다. [현황 명세](../../specs/006-realtime-parking-availability/spec.md)
-   - STEP 11. 예상 주차 요금 계산. 이후 비용·거리·운영·현재 현황을 활용하는 추천과 비교를 연결합니다.
+   - STEP 11. 실제 카탈로그에서 예상 시간제 요금을 계산하고 지도·목록·상세·그래프에 표시합니다. [요금 명세](../../specs/007-parking-fee-estimation/spec.md)
+   - STEP 12. 예상 비용·거리·운영 여부·현재 현황을 활용하는 추천과 비교를 연결합니다.
 4. Apache Kafka 기반 이벤트 분석 기능을 구현하고 검증합니다. 사용자 검색·상세 조회·추천 결과 클릭·검색 조건 이벤트를 비동기로 처리해 인기 주차장과 검색 지역을 집계하고 탐색 분석 대시보드에 표시합니다.
 
 ## Apache Kafka 완료 조건

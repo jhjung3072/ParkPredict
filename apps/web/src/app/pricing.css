@@ -1,0 +1,128 @@
+.service-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, .8fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.service-toolbar .availability-control { margin: 0; column-gap: 10px; }
+.fee-planner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 51px;
+  min-width: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.fee-plan-summary, .fee-fields-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.fee-plan-status, .fee-fields-caption span, .fee-fields p { color: var(--muted); font-size: 12px; }
+.fee-plan-status { margin-right: auto; }
+.fee-planner [aria-expanded="true"] { color: var(--accent); border-color: var(--border-strong); }
+.fee-fields {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(430px, calc(100vw - 24px));
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--panel-alt);
+  box-shadow: 0 9px 24px var(--shadow);
+}
+.fee-fields-caption strong { font-size: 14px; }
+.fee-input-row { display: grid; gap: 7px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .8fr); }
+.fee-input-row label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.fee-input-row input {
+  width: 100%;
+  min-inline-size: 0;
+  height: 38px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--foreground);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.fee-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.fee-presets [aria-pressed="true"], .fee-sort[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); }
+.fee-slider, .fee-chart input { width: 100%; accent-color: var(--fee-chart-line, var(--accent)); }
+.fee-fields [role="alert"], .fee-chart-error p { color: var(--danger); }
+.map-fee-help { font-size: 12px; color: var(--muted); }
+.map-display-select.map-style-select { padding-inline-start: 3px; }
+.map-display-select select { font-size: 12px; }
+.fee-sort.ui-button { min-height: 24px; font-size: 10.5px; padding: 2px 5px; }
+.list-strip:has(.fee-sort) { align-items: center; flex-wrap: wrap; }
+.row-fees { max-width: 96px; text-align: right; white-space: normal; }
+.row-fees .row-count[data-known="true"], .fee-detail header strong[data-known="true"] { color: var(--fee-value, var(--accent)); }
+.row-fee-status { color: var(--muted); font-size: 10px; line-height: 1.3; }
+.row-fee-status[data-warning="true"] { color: var(--alert); }
+
+:root, [data-theme="dark"] { --fee-value: #dfd4ff; --fee-chart-line: #bfa7fa; --fee-extra: #7659b4; }
+[data-theme="light"] { --fee-value: #503180; --fee-chart-line: #623c95; --fee-extra: #8f6ebe; }
+.fee-detail {
+  display: grid;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-alt);
+}
+.fee-detail header, .fee-breakdown div, .fee-chart-values div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fee-detail h4 { font-size: 13px; font-weight: 720; }
+.fee-detail strong { font-size: 19px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.fee-detail p, .fee-detail .fee-reference, .fee-chart p { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.fee-detail .fee-reference { display: grid; gap: 3px; }
+.fee-operation { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
+.fee-operation[data-warning="true"] { color: var(--alert); }
+.fee-breakdown { display: grid; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.fee-breakdown dd, .fee-chart-values dd { color: var(--foreground); font-weight: 680; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fee-breakdown-bar { height: 5px; border-radius: 6px; overflow: hidden; background: var(--fee-extra); }
+.fee-breakdown-bar span { display: block; height: 100%; background: var(--fee-chart-line); }
+.fee-detail > .ui-button { justify-self: start; }
+.fee-chart {
+  display: grid;
+  gap: 4px;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--canvas);
+  font-size: 11px;
+  color: var(--muted);
+}
+.fee-chart figcaption { color: var(--foreground); font-weight: 680; }
+.fee-chart-plot { position: relative; }
+.fee-chart svg { display: block; width: 100%; }
+.fee-chart svg text { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.fee-chart-grid { stroke: var(--border-strong); stroke-width: .8; }
+.fee-chart-base { fill: var(--fee-chart-line); opacity: .13; }
+.fee-chart-step { fill: none; stroke: var(--fee-chart-line); stroke-width: 2.4; }
+.fee-chart-choice { stroke: var(--accent); stroke-dasharray: 4 3; }
+.fee-chart-cursor { fill: var(--fee-chart-line); stroke: var(--canvas); stroke-width: 1.3; }
+.fee-chart-values { display: grid; gap: 3px; }
+.fee-chart-tooltip { position: absolute; top: 2px; transform: translateX(-50%); pointer-events: none;
+  padding: 2px 5px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--foreground);
+  background: var(--panel-alt); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (641px <= width <= 1040px) {
+  .service-toolbar .availability-control { grid-template-columns: minmax(0, 1fr) auto; }
+  .service-toolbar .availability-summary { grid-area: 2 / 1 / 3 / -1; }
+  .service-toolbar .availability-action { grid-area: 1 / 2; }
+}
+@media (max-width: 740px) {
+  .service-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .service-toolbar { gap: 5px; margin-bottom: 7px; }
+  .fee-planner { min-height: 48px; padding: 3px 7px; }
+  .fee-plan-status { font-size: 11px; }
+  .fee-input-row input { height: 44px; }
+  .fee-slider, .fee-chart input { min-height: 25px; }
+  .fee-sort.ui-button { min-height: 30px; }
+  .map-display-select select { min-height: 40px; }
+}

@@ -8,6 +8,7 @@ import { validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/s
 import { reducedMotion, roundBounds, sameBounds, spatialSignature, start, type EngineProps, type VectorStyle } from "./map-engine";
 import { lngLat, radiusRing } from "./vector-geojson";
 import { buildingHeight, cluster, parkingHitLayers, selectionPoint, vectorLayers } from "./vector-layers";
+import { feeLayers } from "./vector-fees";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -49,7 +50,7 @@ function isStyle(data: unknown): data is StyleSpecification {
     && "layers" in data && Array.isArray(data.layers);
 }
 
-export function VectorEngine({ controls, initialView, initialSpatial, rows, availability, selected, spatial, camera,
+export function VectorEngine({ controls, initialView, initialSpatial, rows, availability, fees, display, selected, spatial, camera,
   onStatus, onSelect, onViewport, style, tilted }: EngineProps & { style: VectorStyle; tilted: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<Runtime | null>(null);
@@ -57,7 +58,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
   const report = useEffectEvent(onStatus);
   const choose = useEffectEvent(onSelect);
   const viewport = useEffectEvent(onViewport);
-  const currentInputs = useEffectEvent(() => ({ style, rows, availability, selected, spatial, tilted }));
+  const currentInputs = useEffectEvent(() => ({ style, rows, availability, fees, display, selected, spatial, tilted }));
 
   useEffect(() => {
     const element = host.current;
@@ -107,7 +108,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
         current.overlay = overlay;
         overlay.attach();
         const values = currentInputs();
-        overlay.update(values.rows, values.selected, values.spatial, values.availability);
+        overlay.update(values.rows, values.selected, values.spatial, values.availability, values.fees, values.display === "fee");
         if (map.getLayer(buildingHeight)) map.setLayoutProperty(buildingHeight, "visibility", values.tilted ? "visible" : "none");
       };
       const tile = (event: MapSourceDataEvent) => {
@@ -125,6 +126,8 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
           .map((feature) => map.getFeatureState({ source: feature.source, id: feature.id }).availability)
           .filter((value): value is string => typeof value === "string") : [];
         node.dataset.renderedAvailability = [...new Set(states)].sort().join(",");
+        node.dataset.renderedFees = String(currentInputs().display === "fee" && map.getLayer(feeLayers[0])
+          ? map.queryRenderedFeatures({ layers: [...feeLayers] }).length : 0);
         node.dataset.loadedStyle = current.style;
         const canvas = map.getCanvas();
         node.dataset.renderedSize = `${canvas.clientWidth}x${canvas.clientHeight}`;
@@ -142,10 +145,12 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
         current.contextLost = false;
         current.assetError = false;
       };
+      const clickLayers = () => currentInputs().display === "fee" && map.getLayer(feeLayers[0])
+        ? [...parkingHitLayers, ...feeLayers] : parkingHitLayers;
       const click = async (event: MapMouseEvent) => {
         const overlay = current.overlay;
         if (!alive || !overlay || current.contextLost) return;
-        const features = map.queryRenderedFeatures(event.point, { layers: parkingHitLayers });
+        const features = map.queryRenderedFeatures(event.point, { layers: clickLayers() });
         const feature = features[0];
         if (!feature) return;
         if (feature.layer.id !== cluster) {
@@ -168,7 +173,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
       };
       const cursor = (event: MapMouseEvent) => {
         if (!current.overlay || current.contextLost || map.isMoving()) return;
-        map.getCanvas().style.cursor = map.queryRenderedFeatures(event.point, { layers: parkingHitLayers }).length ? "pointer" : "";
+        map.getCanvas().style.cursor = map.queryRenderedFeatures(event.point, { layers: clickLayers() }).length ? "pointer" : "";
       };
       map.on("style.load", loaded);
       map.on("sourcedata", tile);
@@ -262,8 +267,8 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
     return () => { abort.abort(); window.clearTimeout(timer); };
   }, [generation, style]);
 
-  useEffect(() => { runtime.current?.overlay?.update(rows, selected, spatial, availability); },
-    [generation, rows, selected, spatial, availability]);
+  useEffect(() => { runtime.current?.overlay?.update(rows, selected, spatial, availability, fees, display === "fee"); },
+    [generation, rows, selected, spatial, availability, fees, display]);
 
   useEffect(() => {
     const current = runtime.current;

@@ -1,6 +1,6 @@
 # 주차장 REST 계약 개요
 
-목록·지도·반경·시설 상세와 일괄 현황은 구현했습니다. 요금 계산, 추천과 비교는 후속 계약입니다. [검색 계약](../../specs/002-parking-spatial-search/contracts/search.md) · [현황 계약](../../specs/006-realtime-parking-availability/contracts/availability.md) · [Import CLI](../../specs/001-import-parking-basics/contracts/import-cli.md)
+목록·지도·반경·시설 상세, 일괄 현황과 예상 요금·시간별 그래프를 제공합니다. 추천과 비교는 후속 계약입니다. [검색 계약](../../specs/002-parking-spatial-search/contracts/search.md) · [현황 계약](../../specs/006-realtime-parking-availability/contracts/availability.md) · [요금 계약](../../specs/007-parking-fee-estimation/contracts/fees.md) · [Import CLI](../../specs/001-import-parking-basics/contracts/import-cli.md)
 
 ## 요청과 응답
 
@@ -10,7 +10,8 @@
 | `GET /api/v1/parking-lots/map`, `GET /api/v1/parking-lots/nearby` | 각각 고정 `bbox`, `radius` 요청 | 동일 모드의 목록과 같은 응답 |
 | `GET /api/v1/parking-lots/{id}` | 내부 UUID | 시설, 주소, 좌표, 용량과 출처·기준일, 공개 운영·요금 필드 및 확인 상태. 현황 호출 없음 |
 | `GET /api/v1/places/search` | `query` 1~100자, `page` 1~3, `limit` 1~15 | 카카오 장소 `items`와 `hasNext`. WGS84 경도·위도와 표시명, 지번·도로명 주소 |
-| `POST /api/v1/parking-lots/{id}/fee-estimates` | `arrivalAt,durationMinutes` | `status,amountWon,basis,reason,arrivalAt,exitAt`. 미제공·확인 필요에도 금액 없이 상태 반환 |
+| `POST /api/v1/parking-lots/fee-estimates/query` | 내부 UUID `ids` 1~300개, `arrivalAt,durationMinutes` | KST 도착·출차, 원화, UUID별 금액·상태·근거·운영 시간·주차권 참고. `Cache-Control: no-store` |
+| `POST /api/v1/parking-lots/{id}/fee-estimates/series` | 내부 UUID, `arrivalAt,maxDurationMinutes` | 1분부터 이어지는 포함 범위 `segments`, 상태·근거·원화. `Cache-Control: no-store` |
 | `POST /api/v1/parking-lots/availability/query` | 명시적인 사용자 동작, 내부 UUID 1~300개의 `ids` 배열 | `items,queriedAt,cache,issue`. 항목은 상태, 최신성, 가용면·총면·점유, 원천·수신·만료 시각 포함. `Cache-Control: no-store` |
 | `POST /api/v1/parking-recommendations` | 목적지 좌표·반경·도착·체류·조건, `mode,weights,includeAvailability=false` | 모드·사용 평가 기준별 그룹, 상위 후보의 `lot,distanceM,fee,availability,score,reasons`. 현황 선택 실패 시 부분 상태와 기본 추천 반환 |
 | `POST /api/v1/parking-lots/compare` | 같은 도착·체류와 목적지, 서로 다른 시설 2~4개. 현황 포함은 별도 명시 | 시설별 동일 기준의 상세, 거리, 요금, 운영 상태. 요청으로 확인한 현황만 결합 |
@@ -22,7 +23,7 @@
 - 좌표는 WGS84의 경도·위도이며 경도 −180~180, 위도 −90~90에 속하는 유한한 값입니다. bbox는 역전 없이 지정하고 반경 모드의 인자와 함께 보낼 수 없습니다. bbox 목적지는 거리 계산에만 쓰며 반드시 경도·위도 한 쌍으로 보냅니다. 반경은 1~10,000m 후보, `durationMinutes`는 1~1,440분 후보입니다. 초과하면 더 작은 조건으로 재조회하도록 안내합니다.
 - `distanceM`은 목적지 기준 직선거리(미터), `amountWon`은 원화 정수, `arrivalAt`의 형식은 오프셋을 포함한 ISO 8601입니다. 운영과 과금은 KST 기준이며 API의 관측·수신·캐시 시각은 UTC를 사용합니다. bbox에서 목적지가 주어지지 않으면 거리 필드와 거리 정렬은 비활성입니다.
 - bbox의 너비와 높이는 각 2도 이하이고 마커는 최대 300건입니다. 목록·반경은 기본 30·최대 100건이며 반경은 1~10,000m입니다. 커서는 적용 조건, 정렬값과 UUID, 기본 자료 판본에 묶입니다. 조건·판본이 바뀌면 첫 페이지부터 재요청합니다. 현황 요청은 최대 300개 ID를 받습니다.
-- 비용 필터·정렬이나 추천은 페이지를 먼저 자른 뒤 평가하지 않습니다. 전체 유효 후보를 평가할 수 있도록 후보 한도(초기 1,000건)를 두고 초과 시 `422 QUERY_TOO_BROAD`를 반환합니다. 현황 포함 추천은 검증 매핑이 있는 후보 중 기본 추천 순서로 최대 50개를 선택합니다. 범위 밖 후보에는 현황을 확인하지 않았다고 표시하고 현황 신호 없는 그룹에 둡니다. 실제 한도는 구현 성능 검증으로 확인합니다.
+- 탐색 화면의 요금순은 현재 불러온 시설에 적용합니다. 후속 추천·비용 필터는 평가 가능한 전체 후보 범위를 먼저 정하고 한도 초과 시 `422 QUERY_TOO_BROAD`를 반환합니다. 후속 현황 포함 추천의 초기 설계 한도는 검증 매핑 상위 50개입니다.
 - 누락·검증 실패 필드는 명시적인 null과 이유로 표현합니다. 빈 검색 결과와 검색 실패는 구분합니다. 현황은 브라우저의 HTTP 캐시 저장을 사용하지 않습니다.
 
 ## 상태 코드와 오류

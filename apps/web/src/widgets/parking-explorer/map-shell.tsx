@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import { lotPoint, validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/search";
 import { toneDetails, type AvailabilityIndex } from "@/entities/parking-lot/availability";
+import type { FeeIndex, FeeTerms, MapDisplay } from "@/entities/parking-lot/pricing";
 import { PlaceSearch } from "@/features/destination-search/place-search";
 import type { Place } from "@/features/destination-search/places-api";
 import { useWorkspace } from "@/features/parking-selection/store";
@@ -23,6 +24,10 @@ export const radiusLabel = (value: number) => value < 1000 ? `${value}m` : `${va
 export type MapProps = {
   rows: ParkingLot[];
   availability: AvailabilityIndex;
+  fees: FeeIndex;
+  terms?: FeeTerms;
+  display: MapDisplay;
+  onDisplay: (display: MapDisplay) => void;
   selected: string | null;
   spatial?: Spatial;
   camera: CameraTarget | null;
@@ -84,6 +89,7 @@ export function MapShell(props: MapProps) {
   const common = {
     controls, initialView: handoff?.view, initialSpatial: handoff?.spatial ?? "", rows: props.rows,
     availability: props.availability,
+    fees: props.fees, display: props.display,
     selected: props.selected, spatial, camera: handoff?.camera === props.camera ? null : props.camera,
     onStatus: setStatus, onSelect: props.onSelect,
     onViewport(value: Viewport) {
@@ -145,6 +151,12 @@ export function MapShell(props: MapProps) {
             onClick={() => setTilted((value) => !value)}>3D</Button> : null}
           {!kakao && tilted ? <Button size="icon" aria-label="북쪽으로 정렬" disabled={!ready}
             onClick={() => controls.current?.north?.()}><Compass size={17} /></Button> : null}
+          <label className="map-style-select map-display-select"><span className="sr-only">지도 표시 모드</span>
+            <select value={props.display} onChange={(event) => {
+              const mode = event.target.value;
+              if (mode === "base" || mode === "availability" || mode === "fee") props.onDisplay(mode);
+            }}><option value="base">기본정보</option><option value="availability">주차 현황</option><option value="fee">예상 요금</option></select>
+          </label>
           <Button className="map-full" size="icon" aria-label={full ? "전체 지도 종료" : "전체 지도"} aria-pressed={full} onClick={props.onFull}>
             {full ? <Minimize size={17} /> : <Maximize size={17} />}
           </Button>
@@ -158,6 +170,7 @@ export function MapShell(props: MapProps) {
           {radii.map((value) => <option key={value} value={value}>{radiusLabel(value)}</option>)}
         </select></label><span>직선거리</span>
       </div> : null}
+      {props.display === "fee" && !props.terms ? <p className="map-fee-help">주차 예정 조건을 확정하세요.</p> : null}
     </div>
     <div className="interactive-map" data-map-ready={ready} data-vector-style={kakao ? undefined : activeStyle}>
       {kakao ? <KakaoEngine key={attempt} {...common} />
@@ -188,6 +201,7 @@ export function MapShell(props: MapProps) {
         {props.availability.size > 0 ? Object.entries(toneDetails).map(([tone, value]) => <span key={tone}>
           <i aria-hidden="true" className="availability-map-key" style={{ background: value.fill }}>{value.symbol}</i>{value.label}
         </span>) : null}</div>
+      {props.display === "fee" && props.terms ? <p>확대하면 개별 예상 요금이 표시됩니다. 시설 묶음 숫자는 시설 수입니다.</p> : null}
       {ready ? <p role="status">{pending ? "주차장 조회 중" : `지도에 표시할 수 있는 시설 ${count}개`}
         {truncated ? " · 최대 300건까지만 조회됩니다. 확대해 다시 검색하세요." : null}
         {!pending && !failed && canSearch && !committed ? " · 현재 영역 검색 가능" : null}

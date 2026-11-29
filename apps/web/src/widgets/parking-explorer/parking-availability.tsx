@@ -15,7 +15,9 @@ export function AvailabilityBadge({ item }: { item: AvailabilityEntry }) {
   return <span className="availability-badge" data-tone={availabilityTone(item)}>{availabilityLabels[item.status]}</span>;
 }
 
-export function AvailabilityControl({ state, total }: { state: ReturnType<typeof useParkingAvailability>; total: number }) {
+export function AvailabilityControl({ state, total, onRequest }: {
+  state: ReturnType<typeof useParkingAvailability>; total: number; onRequest: () => void;
+}) {
   const checked = [...state.byId.values()];
   const fresh = checked.filter(({ freshness }) => freshness === "FRESH");
   const unsupported = checked.filter(({ status }) => status === "UNSUPPORTED").length;
@@ -38,7 +40,7 @@ export function AvailabilityControl({ state, total }: { state: ReturnType<typeof
       {state.queriedAt && !state.pending ? <time dateTime={state.queriedAt} title={localTime.format(new Date(state.queriedAt))}>
         조회 {shortTime.format(new Date(state.queriedAt))}</time> : null}
     </div>
-    <Button size="small" className="availability-action" disabled={state.requestedCount === 0} aria-disabled={state.pending} onClick={state.request}>
+    <Button size="small" className="availability-action" disabled={state.requestedCount === 0} aria-disabled={state.pending} onClick={onRequest}>
       <RefreshCw size={14} aria-hidden="true" />{label}
     </Button>
   </section>;

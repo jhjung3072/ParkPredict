@@ -1,6 +1,8 @@
 package com.parkpredict.api.parking;
 
 import com.parkpredict.api.availability.ParkingAvailabilityController;
+import com.parkpredict.api.pricing.FeeRequestProblem;
+import com.parkpredict.api.pricing.ParkingFeeController;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,7 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-@RestControllerAdvice(assignableTypes = {ParkingSearchController.class, ParkingAvailabilityController.class})
+@RestControllerAdvice(assignableTypes = {ParkingSearchController.class, ParkingAvailabilityController.class, ParkingFeeController.class})
 class ParkingSearchErrors {
     @ExceptionHandler(ParkingSearchProblem.class)
     Problem searchFailure(ParkingSearchProblem failure) {
@@ -51,6 +53,14 @@ class ParkingSearchErrors {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     Problem invalidBody() {
         return new Problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "요청 본문의 형식을 확인하세요.", List.of());
+    }
+
+    @ExceptionHandler(FeeRequestProblem.class)
+    Problem pricingFailure(FeeRequestProblem failure) {
+        if (failure.facilityMissing()) {
+            return new Problem(HttpStatus.NOT_FOUND, "PARKING_LOT_NOT_FOUND", "요청한 주차장이 없습니다.", List.of());
+        }
+        return new Problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "도착 예정 시각과 주차 시간을 확인하세요.", List.of());
     }
 
     public record FieldIssue(String field, String code) {}

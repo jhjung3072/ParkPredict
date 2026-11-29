@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import type { AvailabilityIndex } from "@/entities/parking-lot/availability";
+import type { FeeIndex, MapDisplay } from "@/entities/parking-lot/pricing";
 import type { Bounds, Point, Spatial } from "@/entities/parking-lot/search";
 
 export type { VectorStyle } from "@/shared/lib/map-preference";
@@ -15,6 +16,8 @@ export type EngineProps = {
   initialSpatial: string;
   rows: ParkingLot[];
   availability: AvailabilityIndex;
+  fees: FeeIndex;
+  display: MapDisplay;
   selected: string | null;
   spatial?: Spatial;
   camera: CameraTarget | null;

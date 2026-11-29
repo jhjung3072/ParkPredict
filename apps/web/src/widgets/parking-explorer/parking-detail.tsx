@@ -2,9 +2,13 @@ import { Building2, CalendarDays, Clock3, CreditCard, Database, MapPin, SquarePa
 import { amount, feeLabels, label, locationLabels, ownershipLabels, text, typeLabels, type ParkingDetail } from "@/entities/parking-lot/model";
 import { Badge } from "@/shared/ui/badge";
 import type { AvailabilityEntry } from "@/entities/parking-lot/availability";
+import { feeTermsKey, type FeeEstimate, type FeeTerms } from "@/entities/parking-lot/pricing";
 import { FacilityAvailability } from "./parking-availability";
+import { FeeDetail } from "./fee-detail";
 
-export function DetailContent({ lot, availability }: { lot: ParkingDetail; availability?: AvailabilityEntry }) {
+export function DetailContent({ lot, availability, fees: estimate, terms }: {
+  lot: ParkingDetail; availability?: AvailabilityEntry; fees?: FeeEstimate; terms?: FeeTerms;
+}) {
   const fees = lot.feeTerms;
   const time = lot.operatingHours;
   const location = lot.longitude != null && lot.latitude != null
@@ -18,6 +22,7 @@ export function DetailContent({ lot, availability }: { lot: ParkingDetail; avail
         <CalendarDays size={13} aria-hidden="true" />기준일 {lot.referenceDate}
       </time> : null}</div>
     </header>
+    {terms ? <FeeDetail key={`${lot.id}/${feeTermsKey(terms)}`} terms={terms} item={estimate} /> : null}
     <FacilityAvailability item={availability} />
     <div className="facility-location"><MapPin size={16} aria-hidden="true" /><div>
       <p>{lot.roadAddress || lot.lotAddress || "주소 미제공"}</p>

@@ -1,5 +1,6 @@
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import { lotPoint, type Point } from "@/entities/parking-lot/search";
+import { emptyFees, feeLabel, type FeeIndex } from "@/entities/parking-lot/pricing";
 import { availabilityLabels, availabilityTone, emptyAvailability, toneDetails,
   type AvailabilityIndex, type AvailabilityTone } from "@/entities/parking-lot/availability";
 import { latLng, type KakaoMaps, type KakaoMap, type Marker } from "./kakao-sdk";
@@ -11,13 +12,14 @@ export function markerImage(sdk: KakaoMaps, tone: "parking" | "selected" | "dest
   return new sdk.MarkerImage(`/markers/${tone}.svg`, new sdk.Size(size, size), { offset: new sdk.Point(size / 2, size - 2) });
 }
 
-type Entry = { marker: Marker; point: Point; title: string; click: () => void; selected: boolean; tone?: AvailabilityTone };
+type Entry = { marker: Marker; point: Point; title: string; click: () => void; selected: boolean; tone?: AvailabilityTone; price?: string };
 
 export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: string) => void) {
   const entries = new Map<string, Entry>();
   const parking = markerImage(sdk, "parking");
   const highlight = markerImage(sdk, "selected");
   const images = new Map<string, ReturnType<typeof markerImage>>();
+  const prices = new Map<string, ReturnType<typeof markerImage>>();
   const clusterer = new sdk.MarkerClusterer({
     map, gridSize: 60, minLevel: clusterLevel, minClusterSize: 3, averageCenter: true,
     styles: [{ width: "38px", height: "38px", lineHeight: "34px", textAlign: "center", fontWeight: "700",
@@ -29,7 +31,22 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
     entry.marker.setMap(null);
   }
 
-  function image(selected: boolean, tone?: AvailabilityTone) {
+  function priceImage(selected: boolean, label: string) {
+    const key = `${label}/${selected}`;
+    const existing = prices.get(key);
+    if (existing) return existing;
+    const width = Math.max(51, label.length * 8 + 13);
+    const stroke = selected ? "#ffd37e" : "#cbb8ff";
+    const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="30"><rect x="1" y="1" width="${width - 2}" height="24" rx="6" fill="#35275d" stroke="${stroke}" stroke-width="${selected ? 2 : 1}"/><text x="${width / 2}" y="17" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="white">${label}</text><path d="M${width / 2 - 4} 25h8l-4 4Z" fill="${stroke}"/></svg>`;
+    const created = new sdk.MarkerImage(`data:image/svg+xml,${encodeURIComponent(artwork)}`, new sdk.Size(width, 30),
+      { offset: new sdk.Point(width / 2, 29) });
+    if (prices.size >= 512) prices.clear();
+    prices.set(key, created);
+    return created;
+  }
+
+  function image(selected: boolean, tone?: AvailabilityTone, price?: string) {
+    if (price) return priceImage(selected, price);
     if (!tone) return selected ? highlight : parking;
     const key = `${tone}/${selected}`;
     const existing = images.get(key);
@@ -45,7 +62,7 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
   }
 
   return {
-    update(rows: ParkingLot[], selected: string | null, availability: AvailabilityIndex = emptyAvailability) {
+    update(rows: ParkingLot[], selected: string | null, availability: AvailabilityIndex = emptyAvailability, fees: FeeIndex = emptyFees) {
       const seen = new Set<string>();
       const add: Marker[] = [];
       const remove: Marker[] = [];
@@ -58,19 +75,21 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
         const isSelected = row.id === selected;
         const status = availability.get(row.id);
         const tone = availabilityTone(status);
-        const title = status ? `${row.name} · ${availabilityLabels[status.status]}` : row.name;
+        const fee = fees.get(row.id);
+        const price = fee ? feeLabel(fee) : undefined;
+        const title = price ? `${row.name} · 예상 요금 ${price}` : status ? `${row.name} · ${availabilityLabels[status.status]}` : row.name;
         const old = entries.get(row.id);
         if (!old) {
           const marker = new sdk.Marker({ title, position: latLng(sdk, point), clickable: true,
-            image: image(isSelected, tone), zIndex: isSelected ? 10 : 1 });
+            image: image(isSelected, tone, price), zIndex: isSelected ? 10 : 1 });
           const click = () => onSelect(row.id);
           sdk.event.addListener(marker, "click", click);
-          entries.set(row.id, { marker, click, point, title, selected: isSelected, tone });
+          entries.set(row.id, { marker, click, point, title, selected: isSelected, tone, price });
           (isSelected ? standalone : add).push(marker);
           continue;
         }
         if (old.title !== title) old.marker.setTitle(title);
-        if (old.selected !== isSelected || old.tone !== tone) old.marker.setImage(image(isSelected, tone));
+        if (old.selected !== isSelected || old.tone !== tone || old.price !== price) old.marker.setImage(image(isSelected, tone, price));
         if (old.point.latitude !== point.latitude || old.point.longitude !== point.longitude) {
           old.marker.setPosition(latLng(sdk, point));
           moved ||= !isSelected;
@@ -89,6 +108,7 @@ export function createMarkerLayer(sdk: KakaoMaps, map: KakaoMap, onSelect: (id: 
         old.point = point;
         old.selected = isSelected;
         old.tone = tone;
+        old.price = price;
       }
       for (const [id, entry] of entries) {
         if (seen.has(id)) continue;

@@ -2,9 +2,11 @@ import type { ExpressionSpecification, GeoJSONSource, LayerSpecification, Map as
 import { availabilityTone, emptyAvailability, toneDetails,
   type AvailabilityIndex, type AvailabilityTone } from "@/entities/parking-lot/availability";
 import type { ParkingLot } from "@/entities/parking-lot/model";
+import { emptyFees, type FeeIndex } from "@/entities/parking-lot/pricing";
 import type { Spatial } from "@/entities/parking-lot/search";
 import { spatialSignature, type VectorStyle } from "./map-engine";
 import { destinationFeatures, parkingFeatures, sameParking } from "./vector-geojson";
+import { createFeeLayer } from "./vector-fees";
 
 const parking = "pp-parking";
 const selection = "pp-selection";
@@ -33,6 +35,7 @@ function statusSymbols(source: string): LayerSpecification[] {
 }
 
 export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: () => void) {
+  const updateFees = createFeeLayer(map, style, onDataError);
   let lastData = parkingFeatures([]);
   let lastRows: ParkingLot[] | undefined;
   let lastSelection = "";
@@ -126,7 +129,8 @@ export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: ()
 
   return {
     attach,
-    update(rows: ParkingLot[], id: string | null, spatial?: Spatial, availability: AvailabilityIndex = emptyAvailability) {
+    update(rows: ParkingLot[], id: string | null, spatial?: Spatial, availability: AvailabilityIndex = emptyAvailability,
+      fees: FeeIndex = emptyFees, feeDisplay = false) {
       if (rows !== lastRows) {
         lastRows = rows;
         const data = parkingFeatures(rows);
@@ -147,6 +151,7 @@ export function vectorLayers(map: VectorMap, style: VectorStyle, onDataError: ()
           ? [{ ...feature, properties: { lotId: row.id, name: row.name } }] : [] });
       }
       updateAvailability(availability, row?.id);
+      updateFees(lastData, fees, row?.id ?? null, feeDisplay);
       const nextDestination = spatial?.mode === "radius" ? spatialSignature(spatial) : "";
       const destinationSource = map.getSource<GeoJSONSource>(destination);
       if (destinationSource && nextDestination !== lastDestination) {

@@ -68,3 +68,15 @@ test("실제 서울 외 카탈로그 범위의 일괄 현황을 미지원으로 
   await expect(page.locator(".parking-row").first()).toContainText("현황 미지원");
   expect(requests).toBe(1);
 });
+
+test("전국 카탈로그 세종로의 요금과 시간별 구간을 실제 프록시로 확인한다", async ({ page }) => {
+  await page.goto("/?name=%EC%84%B8%EC%A2%85%EB%A1%9C&feeArrival=2026-12-01T11%3A00&feeMinutes=60");
+  const lot = page.locator(".parking-row").filter({ has: page.getByText("세종로", { exact: true }) });
+  await expect(lot).toBeVisible();
+  await lot.click();
+  const detail = page.locator("#detail-content .fee-detail");
+  await expect(detail).toContainText("5,160원");
+  await expect(detail).toContainText("올림");
+  await detail.getByRole("button", { name: "시간별 요금 그래프" }).click();
+  await expect(page.getByRole("slider", { name: "그래프 시간 살펴보기" })).toHaveAttribute("aria-valuetext", /60분, 5,160원/);
+});

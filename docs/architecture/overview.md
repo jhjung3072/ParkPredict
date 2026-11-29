@@ -6,12 +6,12 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 
 | 구분 | 현재 저장소에 적용 | 기능 단계에서 적용 예정 |
 | --- | --- | --- |
-| 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, shadcn/ui 기반 UI, TanStack Query, Zustand, Zod, 타입 안전한 OpenAPI Client, MapLibre GL JS, OpenFreeMap, Kakao Maps JavaScript SDK, TanStack Virtual | 주차 현황·요금·추천 지도 레이어 |
+| 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, shadcn/ui 기반 UI, TanStack Query, Zustand, Zod, 타입 안전한 OpenAPI Client, MapLibre GL JS, OpenFreeMap, Kakao Maps JavaScript SDK, TanStack Virtual | 추천 지도 레이어 |
 | API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI | Spring Kafka 이벤트 분석 |
 | 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | Kafka KRaft 로컬 구성과 Testcontainers 통합 검증 |
 | 테스트·개발 | JUnit, Testcontainers, Vitest, React Testing Library, MSW, Playwright·axe, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | 지도 인터랙션 검증 |
 
-현재 전국 기본정보 수동 Import, 공간 검색·시설 상세 API, 벡터 관제 지도와 카카오 목적지 검색을 연동한 웹 작업공간을 제공합니다. 선택형 카카오 일반지도와 서울시 현황의 명시적 조회·캐시·표시를 구현했습니다. 실제 서울 연동은 공식 보안 경로와 시설 검증 조건을 따릅니다. 요금 계산과 추천은 후속 범위입니다. [프론트엔드](frontend.md) · [수동 Import와 현황](data-ingestion.md) · [API 계약](../api/overview.md)
+현재 전국 기본정보 수동 Import, 공간 검색·시설 상세 API, 벡터 관제 지도와 카카오 목적지 검색을 연동한 웹 작업공간을 제공합니다. 선택형 카카오 일반지도와 서울시 현황의 명시적 조회·캐시·표시, 전국 시간제 예상 요금·운영 시간·그래프를 구현했습니다. 실제 서울 연동은 공식 보안 경로와 시설 검증 조건을 따릅니다. 추천과 비교는 후속 범위입니다. [프론트엔드](frontend.md) · [수동 Import와 현황](data-ingestion.md) · [API 계약](../api/overview.md)
 
 ## 운영과 데이터 흐름
 

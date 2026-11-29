@@ -8,11 +8,15 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
+import { emptyFees, feeTermsKey, readFeeTerms, type FeeTerms } from "@/entities/parking-lot/pricing";
+import { emptyAvailability } from "@/entities/parking-lot/availability";
 import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria, type Spatial } from "@/entities/parking-lot/search";
 import type { Place } from "@/features/destination-search/places-api";
 import { SearchForm } from "@/features/parking-search/search-form";
 import { useWorkspace } from "@/features/parking-selection/store";
 import { useParkingAvailability } from "@/features/parking-availability/use-parking-availability";
+import { FeePlanner } from "@/features/parking-pricing/fee-planner";
+import { useParkingPricing } from "@/features/parking-pricing/use-parking-pricing";
 import { ThemeSwitch } from "@/features/theme-switch/theme-switch";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen";
 import { Button } from "@/shared/ui/button";
@@ -30,9 +34,14 @@ const MapShell = dynamic(() => import("./map-shell").then((module) => module.Map
 type Radius = Extract<Spatial, { mode: "radius" }>;
 type TemporaryDestination = { id: string; name: string; spatial: Radius };
 
-function publicSearch(criteria: Criteria) {
-  const search = criteriaSearch(criteria);
-  return criteria.spatial?.mode === "radius" ? `${search}&origin=map` : search;
+function publicSearch(criteria: Criteria, fees?: FeeTerms) {
+  const search = new URLSearchParams(criteriaSearch(criteria));
+  if (criteria.spatial?.mode === "radius") search.set("origin", "map");
+  if (fees) {
+    search.set("feeArrival", fees.arrivalLocal);
+    search.set("feeMinutes", String(fees.durationMinutes));
+  }
+  return search.toString();
 }
 
 export function Workspace() {
@@ -41,7 +50,8 @@ export function Workspace() {
   const origin = params.getAll("origin");
   const legacyRadius = parsed.spatial?.mode === "radius" && (origin.length !== 1 || origin[0] !== "map");
   const publicCriteria = legacyRadius ? { ...parsed, spatial: undefined } : parsed;
-  const canonicalUrl = publicSearch(publicCriteria);
+  const feeTerms = readFeeTerms(params);
+  const canonicalUrl = publicSearch(publicCriteria, feeTerms);
   const [destination, setDestination] = useState<TemporaryDestination>();
   const instanceId = useId();
   const selectionSequence = useRef(0);
@@ -60,6 +70,9 @@ export function Workspace() {
   const setFull = useWorkspace((state) => state.setFullMap);
   const sheetOpen = useWorkspace((state) => state.sheetOpen);
   const setSheetOpen = useWorkspace((state) => state.setSheetOpen);
+  const storedDisplay = useWorkspace((state) => state.mapDisplay);
+  const setMapDisplay = useWorkspace((state) => state.setMapDisplay);
+  const display = storedDisplay ?? (feeTerms ? "fee" : "base");
   const grid = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const swipe = useRef<{ pointer: number; y: number } | null>(null);
@@ -67,13 +80,20 @@ export function Workspace() {
   const resultList = useRef<ParkingListHandle>(null);
   const [camera, setCamera] = useState<(CameraTarget & { scope: string }) | null>(null);
   const [mapFilters, setMapFilters] = useState(false);
+  const [sortByFee, setSortByFee] = useState(false);
   const list = useInfiniteQuery(listOptions(criteria, destination?.id));
   const rows = useMemo(() => Array.from(new Map(list.data?.pages.flatMap((page) =>
     page.items.map((item) => [item.id, item] as const))).values()), [list.data]);
   const availability = useParkingAvailability(scope, rows);
+  const pricing = useParkingPricing(scope, rows, feeTerms);
+  const displayedRows = useMemo(() => {
+    if (!sortByFee || !pricing.byId.size) return rows;
+    return [...rows].sort((a, b) => (pricing.byId.get(a.id)?.amountWon ?? Number.MAX_SAFE_INTEGER)
+      - (pricing.byId.get(b.id)?.amountWon ?? Number.MAX_SAFE_INTEGER));
+  }, [rows, sortByFee, pricing.byId]);
   const chosen = scope === selected?.scope && rows.some((row) => row.id === selected.id) ? selected.id : null;
   const showSheet = !wide && sheetOpen && chosen !== null;
-  const active = wide && rightOpen ? chosen ?? rows[0]?.id ?? null : showSheet ? chosen : null;
+  const active = wide && rightOpen ? chosen ?? displayedRows[0]?.id ?? null : showSheet ? chosen : null;
   const detail = useQuery(detailOptions(active));
   const stale = list.error instanceof ParkingRequestError && list.error.status === 409;
   const status = list.isPending ? "기본정보 조회 중" : list.isError && !rows.length ? "기본정보 조회 실패" : "기본정보 조회 가능";
@@ -117,14 +137,14 @@ export function Workspace() {
   function apply(next: Criteria, focusSearch = true) {
     const radius = next.spatial?.mode === "radius" ? next.spatial : undefined;
     if (destination && radius && radius.latitude === destination.spatial.latitude && radius.longitude === destination.spatial.longitude) {
-      const search = publicSearch({ ...next, spatial: undefined, sort: undefined });
+      const search = publicSearch({ ...next, spatial: undefined, sort: undefined }, feeTerms);
       if (search === params.toString() && radius.radiusM === destination.spatial.radiusM) return;
       if (radius.radiusM !== destination.spatial.radiusM) {
         setDestination({ ...destination, spatial: radius, id: `${instanceId}:${++selectionSequence.current}` });
       }
       setSearchUrl(search);
     } else {
-      const search = publicSearch(next);
+      const search = publicSearch(next, feeTerms);
       if (!destination && search === params.toString()) return;
       setDestination(undefined);
       setSearchUrl(search);
@@ -156,7 +176,7 @@ export function Workspace() {
     const { longitude, latitude } = place;
     setDestination({ id: `${instanceId}:${++selectionSequence.current}`, name: place.name,
       spatial: { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 } });
-    setSearchUrl(publicSearch({ ...criteria, spatial: undefined, sort: undefined }));
+    setSearchUrl(publicSearch({ ...criteria, spatial: undefined, sort: undefined }, feeTerms));
     resetSelection(false);
   }
 
@@ -176,7 +196,8 @@ export function Workspace() {
     <div className="skeleton skeleton-line" /><div className="skeleton skeleton-caption" /><p>상세 정보를 불러오는 중</p>
   </div> : active && detail.isError ? <Feedback icon={<CircleAlert />} title="상세 조회 실패"
     description={errorMessage(detail.error)} action={<Button onClick={() => void detail.refetch()}>다시 시도</Button>} error />
-    : active && detail.data ? <DetailContent lot={detail.data} availability={availability.byId.get(active)} /> : <Feedback icon={<SquareParking />}
+    : active && detail.data ? <DetailContent lot={detail.data} availability={availability.byId.get(active)}
+      fees={pricing.byId.get(active)} terms={feeTerms} /> : <Feedback icon={<SquareParking />}
       title="주차장을 선택하세요" description="검색 목록에서 선택하면 시설과 요금 정보를 확인할 수 있습니다." />;
 
   return <div className="app-shell">
@@ -201,7 +222,17 @@ export function Workspace() {
           <div><span>좌표 확인</span><strong>{list.data ? rows.filter((lot) => lot.locationStatus === "VALID").length : "—"}</strong></div>
         </div>
       </div>
-      <AvailabilityControl state={availability} total={rows.length} />
+      <div className="service-toolbar">
+        <AvailabilityControl state={availability} total={rows.length} onRequest={() => { setMapDisplay("availability"); availability.request(); }} />
+        <FeePlanner terms={feeTerms} pending={pricing.loading} failed={pricing.failed} total={rows.length} limit={pricing.count}
+          onCommit={(terms) => {
+            setMapDisplay("fee");
+            if (feeTermsKey(terms) === feeTermsKey(feeTerms)) pricing.retry();
+            else setSearchUrl(publicSearch(publicCriteria, terms));
+          }}
+          onClear={() => { if (display === "fee") setMapDisplay("base"); setSortByFee(false); setSearchUrl(publicSearch(publicCriteria)); }}
+          onRetry={pricing.retry} />
+      </div>
       <nav className="mobile-tabs" aria-label="탐색 보기">
         <Button variant="ghost" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List size={16} />목록</Button>
         <Button variant="ghost" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><MapIcon size={16} />지도 영역</Button>
@@ -220,11 +251,18 @@ export function Workspace() {
           </header>
           <div className="panel-inner search-inner" id="search-content">
             <SearchForm key={scope} criteria={criteria} onApply={apply} />
-            <div className="list-strip"><span>검색 결과</span><span role="status">{list.isPending ? "조회 중" : `${rows.length}개 불러옴`}</span></div>
+            <div className="list-strip"><span>검색 결과</span><span role="status">{list.isPending ? "조회 중" : `${rows.length}개 불러옴`}</span>
+              {feeTerms ? <Button size="small" className="fee-sort" aria-pressed={sortByFee} disabled={!pricing.byId.size}
+                onClick={() => {
+                  setSortByFee(!sortByFee);
+                  if (chosen) requestAnimationFrame(() => resultList.current?.scrollToId(chosen));
+                  else scroll.current?.scrollTo({ top: 0 });
+                }}>불러온 범위 요금순</Button> : null}</div>
             <div ref={scroll} className="results-scroll" data-virtual={rows.length >= virtualThreshold}
               aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
               {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList ref={resultList} scroll={scroll}
-                rows={rows} selected={chosen ?? active} onSelect={choose} availability={availability.byId} />
+                rows={displayedRows} selected={chosen ?? active} onSelect={choose} availability={availability.byId}
+                fees={pricing.byId} pricingActive={Boolean(feeTerms)} />
                 : list.isError ? <Feedback icon={<CircleAlert />} title="목록 조회 실패" description={errorMessage(list.error)}
                   action={<Button onClick={() => void list.refetch()}>다시 시도</Button>} error />
                 : <Feedback icon={<SearchX />} title="조건에 맞는 주차장이 없습니다" description="검색어나 필터를 조정해 보세요."
@@ -240,7 +278,8 @@ export function Workspace() {
         </section>
         {leftOpen ? <ResizeHandle side="left" grid={grid} /> : <span className="panel-gap" aria-hidden="true" />}
         <MapShell rows={rows} selected={chosen} spatial={criteria.spatial} camera={camera?.scope === scope ? camera : null}
-          availability={availability.byId}
+          availability={display === "availability" ? availability.byId : emptyAvailability}
+          fees={display === "fee" ? pricing.byId : emptyFees} display={display} onDisplay={setMapDisplay} terms={feeTerms}
           destinationName={destinationName} full={full} filtersOpen={mapFilters} truncated={list.data?.pages.some((page) => page.truncated) ?? false}
           pending={list.isPending} failed={list.isError && rows.length === 0} onSelect={chooseMarker} onBounds={chooseBounds}
           onDestination={chooseDestination} onRadius={(radiusM) => radius && apply({ ...criteria, spatial: { ...radius, radiusM } }, false)}

@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { MapPreference } from "@/shared/lib/map-preference";
+import type { MapDisplay } from "@/entities/parking-lot/pricing";
 
 type State = {
   selected: { id: string; scope: string } | null;
@@ -13,12 +14,14 @@ type State = {
   fullMap: boolean;
   sheetOpen: boolean;
   mapPreference: MapPreference;
+  mapDisplay: MapDisplay | null;
   select: (selection: State["selected"]) => void;
   toggle: (side: "left" | "right") => void;
   setMobileView: (view: State["mobileView"]) => void;
   setFullMap: (full: boolean) => void;
   setSheetOpen: (open: boolean) => void;
   setMapPreference: (preference: MapPreference) => void;
+  setMapDisplay: (display: MapDisplay) => void;
 };
 
 export const makeWorkspaceStore = (mobileView: State["mobileView"] = "list", mapPreference: MapPreference = "auto") => createStore<State>()((set) => ({
@@ -29,12 +32,14 @@ export const makeWorkspaceStore = (mobileView: State["mobileView"] = "list", map
   fullMap: false,
   sheetOpen: false,
   mapPreference,
+  mapDisplay: null,
   select: (selection) => set(selection ? { selected: selection, rightOpen: true } : { selected: null, sheetOpen: false }),
   toggle: (side) => set((state) => side === "left" ? { leftOpen: !state.leftOpen } : { rightOpen: !state.rightOpen }),
   setMobileView: (view) => set({ mobileView: view }),
   setFullMap: (fullMap) => set({ fullMap }),
   setSheetOpen: (sheetOpen) => set({ sheetOpen }),
   setMapPreference: (mapPreference) => set({ mapPreference }),
+  setMapDisplay: (mapDisplay) => set({ mapDisplay }),
 }));
 
 const WorkspaceContext = createContext<ReturnType<typeof makeWorkspaceStore> | null>(null);
