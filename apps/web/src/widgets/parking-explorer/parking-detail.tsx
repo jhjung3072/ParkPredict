@@ -1,8 +1,10 @@
 import { Building2, CalendarDays, Clock3, CreditCard, Database, MapPin, SquareParking } from "lucide-react";
 import { amount, feeLabels, label, locationLabels, ownershipLabels, text, typeLabels, type ParkingDetail } from "@/entities/parking-lot/model";
 import { Badge } from "@/shared/ui/badge";
+import type { AvailabilityEntry } from "@/entities/parking-lot/availability";
+import { FacilityAvailability } from "./parking-availability";
 
-export function DetailContent({ lot }: { lot: ParkingDetail }) {
+export function DetailContent({ lot, availability }: { lot: ParkingDetail; availability?: AvailabilityEntry }) {
   const fees = lot.feeTerms;
   const time = lot.operatingHours;
   const location = lot.longitude != null && lot.latitude != null
@@ -16,6 +18,7 @@ export function DetailContent({ lot }: { lot: ParkingDetail }) {
         <CalendarDays size={13} aria-hidden="true" />기준일 {lot.referenceDate}
       </time> : null}</div>
     </header>
+    <FacilityAvailability item={availability} />
     <div className="facility-location"><MapPin size={16} aria-hidden="true" /><div>
       <p>{lot.roadAddress || lot.lotAddress || "주소 미제공"}</p>
       {lot.roadAddress && lot.lotAddress && lot.roadAddress !== lot.lotAddress ? <p className="sub-address">{lot.lotAddress}</p> : null}

@@ -11,6 +11,7 @@
     "dev:web": "node scripts/web.mjs dev",
     "dev:api": "node scripts/gradle.mjs bootRun",
     "data:import": "node scripts/gradle.mjs importParking",
+    "data:link:seoul": "node scripts/gradle.mjs linkSeoulParking",
     "infra:up": "docker compose up --wait --wait-timeout 180",
     "infra:down": "docker compose down",
     "infra:stop": "docker compose stop",

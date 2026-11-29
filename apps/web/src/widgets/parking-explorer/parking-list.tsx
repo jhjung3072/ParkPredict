@@ -4,13 +4,15 @@ import { ArrowDown, Building2, MapPin, SquareParking } from "lucide-react";
 import { amount, feeLabels, label, locationLabels, ownershipLabels, typeLabels, type ParkingLot } from "@/entities/parking-lot/model";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import type { AvailabilityEntry, AvailabilityIndex } from "@/entities/parking-lot/availability";
+import { AvailabilityBadge } from "./parking-availability";
 
 export const virtualThreshold = 80;
 export type ParkingListHandle = { scrollToId: (id: string) => void };
 type Selection = (id: string, trigger: HTMLButtonElement) => void;
 
-export function ParkingList({ rows, selected, onSelect, scroll, ref }: { rows: ParkingLot[]; selected: string | null;
-  onSelect: Selection; scroll: RefObject<HTMLDivElement | null>; ref?: Ref<ParkingListHandle> }) {
+export function ParkingList({ rows, selected, onSelect, scroll, ref, availability }: { rows: ParkingLot[]; selected: string | null;
+  onSelect: Selection; scroll: RefObject<HTMLDivElement | null>; ref?: Ref<ParkingListHandle>; availability: AvailabilityIndex }) {
   const enabled = rows.length >= virtualThreshold;
   const root = useRef<HTMLUListElement>(null);
   const pendingFocus = useRef<number | null>(null);
@@ -40,7 +42,8 @@ export function ParkingList({ rows, selected, onSelect, scroll, ref }: { rows: P
   }), [rows, enabled, virtualizer]);
 
   if (!enabled) return <ul ref={root} className="parking-rows">{rows.map((lot, index) =>
-    <li key={lot.id} data-index={index}><ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect} /></li>)}</ul>;
+    <li key={lot.id} data-index={index}><ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect}
+      availability={availability.get(lot.id)} /></li>)}</ul>;
 
   return <ul ref={root} className="parking-rows parking-rows-virtual" aria-label="검색 결과 목록"
     style={{ height: virtualizer.getTotalSize() }}
@@ -64,13 +67,13 @@ export function ParkingList({ rows, selected, onSelect, scroll, ref }: { rows: P
           });
         }}
         onFocus={() => setFocused(item.index)} style={{ transform: `translateY(${item.start}px)` }}>
-        <ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect} />
+        <ParkingRow lot={lot} selected={selected === lot.id} onSelect={onSelect} availability={availability.get(lot.id)} />
       </li>;
     })}
   </ul>;
 }
 
-function ParkingRow({ lot, selected, onSelect }: { lot: ParkingLot; selected: boolean; onSelect: Selection }) {
+function ParkingRow({ lot, selected, onSelect, availability }: { lot: ParkingLot; selected: boolean; onSelect: Selection; availability?: AvailabilityEntry }) {
   const distance = typeof lot.distanceM === "number" && lot.distanceM >= 0 ? lot.distanceM : null;
   return <button type="button" className={`parking-row${selected ? " is-selected" : ""}`}
       aria-pressed={selected} onClick={(event) => onSelect(lot.id, event.currentTarget)}>
@@ -83,11 +86,16 @@ function ParkingRow({ lot, selected, onSelect }: { lot: ParkingLot; selected: bo
           {distance !== null ? <span title="목적지 기준 직선거리"><MapPin size={12} aria-hidden="true" />
             {distance >= 1000 ? amount(Math.round(distance / 100) / 10, "km") : amount(Math.round(distance), "m")}</span> : null}
           {lot.locationStatus !== "VALID" ? <span><MapPin size={12} aria-hidden="true" />{label(locationLabels, lot.locationStatus)}</span> : null}
+          {availability ? <span>{label(feeLabels, lot.feeType)}</span> : <span className="sr-only">현황 미조회</span>}
         </span>
       </span>
       <span className="row-numbers">
-        <span className="row-count">{amount(lot.totalSpaces, "면")}</span>
-        <Badge tone={lot.feeType === "FREE" ? "green" : lot.feeType === "PAID" ? "blue" : "default"}>{label(feeLabels, lot.feeType)}</Badge>
+        <span className="row-count">{availability?.availableSpaces == null ? amount(lot.totalSpaces, "면")
+          : <><span className="sr-only">가용 </span>{availability.availableSpaces}<small>/{availability.totalSpaces}면</small></>}</span>
+        {availability ? <AvailabilityBadge item={availability} />
+          : <Badge tone={lot.feeType === "FREE" ? "green" : lot.feeType === "PAID" ? "blue" : "default"}>{label(feeLabels, lot.feeType)}</Badge>}
+        {availability?.occupancyRate != null && availability.freshness === "FRESH" ?
+          <span className="row-occupancy">점유 {Math.round(availability.occupancyRate * 100)}%</span> : null}
       </span>
     </button>;
 }

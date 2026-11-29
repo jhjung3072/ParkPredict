@@ -6,10 +6,10 @@
 
 로컬 Windows에서 필요할 때 실행하는 풀스택 포트폴리오입니다. 전국 기본정보는 개발자가 명시적으로 Import하고 서울 현황은 사용자 요청에 따라 조회합니다. [시스템 아키텍처](docs/architecture/overview.md)
 
-## 개발 예정 기능
+## 현재 기능과 후속 개발
 
-- 지도 기반 주변 주차장 탐색 화면
-- 서울 시영주차장 현황 온디맨드 조회 및 최신성 표시
+- MapLibre·Kakao 지도에서 전국 주차장 기본정보와 공간 검색을 제공
+- 서울 시영주차장에 한해 현황을 명시적으로 조회하는 API, Redis 캐시와 지도·목록·상세 표시 구현
 - 주차 요금 조회 및 예상 비용 계산
 - 거리·예상 요금·운영 여부·현재 현황을 고려한 추천과 비교
 
@@ -98,6 +98,10 @@ pnpm data:import
 
 성공하면 `IMPORT_RESULT`에서 `SUCCEEDED`와 신규·갱신·유지 건수를 확인할 수 있습니다. 공식 제공 표준에서 확인한 WGS84 점을 검색에 사용하고, 누락·무효 좌표는 상태로 구분합니다. [Import 검증 절차](specs/001-import-parking-basics/quickstart.md)
 
+### 서울 주차 현황
+
+검색 결과의 **주차 현황 조회**를 눌러 현재 범위의 연동 여부와 원천 갱신 시각을 확인합니다. 실제 현황은 검증 연결이 있는 서울시 시영주차장에 한정합니다. 공식 목록과 현황 API의 HTTPS 경로가 확인되면 `pnpm data:link:seoul`로 후보를 검토하고 `--apply`를 붙여 검증된 연결을 기록합니다. 현재 공식 명세는 HTTP를 안내하므로 승인 키 검증은 보류 상태입니다. [실행·검증 절차](specs/006-realtime-parking-availability/quickstart.md)
+
 ### 주차장 검색 API
 
 API 실행 후 `GET /api/v1/parking-lots`에서 기본 목록, `/map`에서 지도 영역, `/nearby`에서 미터 반경, `/{id}`에서 시설 상세를 조회합니다. Swagger UI는 `http://localhost:8080/swagger-ui/index.html`, OpenAPI JSON은 `http://localhost:8080/v3/api-docs`에서 확인합니다. [검색 계약](specs/002-parking-spatial-search/contracts/search.md)
@@ -155,3 +159,5 @@ STEP 8에서는 검색·필터·커서 목록·시설 상세를 관제형 웹에
 STEP 9에서는 실제 카카오맵, 지도 영역 검색, 목적지와 반경 조회, 마커·목록 동기화를 추가했습니다. `pnpm dev:web`과 `pnpm build:web`은 루트 `.env`의 `KAKAO_JS_KEY`를 Next.js 공개 설정으로 전달합니다. `KAKAO_REST_API_KEY`는 `pnpm dev:api`가 시작한 Spring에만 전달됩니다. 실제 개발 서버 주소와 무료 적용 상태는 카카오 앱 설정에서 확인합니다. [지도 실행과 검증](specs/004-interactive-parking-map/quickstart.md) · [카카오맵 이용 조건](docs/research/kakao-maps.md)
 
 STEP 9-1의 기본 지도는 MapLibre 및 OpenFreeMap입니다. Fiord 기반 ParkPredict Dark, Positron 기반 ParkPredict Light와 선택형 Kakao Standard를 제공합니다. MapLibre의 주차장 GeoJSON, 클러스터와 2D/3D는 기존 PostGIS 카탈로그를 사용합니다. 지도 스타일과 앱 테마는 쿠키로 복원하며 카카오 검색에서 선택한 장소는 현재 탐색에서만 표시합니다. [벡터 지도 기능](specs/005-vector-map-styling/spec.md) · [데이터와 출처](docs/research/vector-maps.md)
+
+STEP 10은 일괄 주차 현황 조회, 시설 검증 연결, Redis 스냅샷과 장애 격리, 지도·목록·상세의 상태 표시를 추가했습니다. 실제 서울시 승인 호출과 시설 등록은 공식 HTTPS 경로 확인이 필요합니다. [시설 연결과 캐시](docs/architecture/data-ingestion.md) · [검증 상태](specs/006-realtime-parking-availability/tasks.md)

@@ -47,3 +47,24 @@ test("실제 PostGIS의 지도 경계와 반경 거리순을 Same-Origin으로 �
   await expect(page.locator(".parking-row").first()).toContainText(/m/);
   await expect(page.getByRole("combobox", { name: "검색 반경" })).toHaveValue("500");
 });
+
+test("실제 서울 외 카탈로그 범위의 일괄 현황을 미지원으로 표시한다", async ({ page }) => {
+  const predicate = (value: string) => new URL(value).pathname.endsWith("/parking-lots/availability/query");
+  let requests = 0;
+  page.on("request", (request) => { if (predicate(request.url())) requests++; });
+  await page.goto("/?address=%EB%B6%80%EC%82%B0");
+  await expect(page.locator(".parking-row").first()).toBeVisible();
+  expect(requests).toBe(0);
+  const response = page.waitForResponse((result) => predicate(result.url()));
+  await page.getByRole("button", { name: "주차 현황 조회" }).click();
+  const replied = await response;
+  expect(replied.ok()).toBe(true);
+  expect(replied.headers()["cache-control"]).toBe("no-store");
+  const payload = await replied.json();
+  expect(payload.cache).toBe("NONE");
+  expect(payload.issue).toBeNull();
+  expect(payload.items.length).toBeGreaterThan(0);
+  expect(payload.items.every((row: { status: string }) => row.status === "UNSUPPORTED")).toBe(true);
+  await expect(page.locator(".parking-row").first()).toContainText("현황 미지원");
+  expect(requests).toBe(1);
+});

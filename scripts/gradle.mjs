@@ -3,8 +3,10 @@ import { constants } from "node:os";
 import { loadEnvFile } from "node:process";
 
 const task = process.argv[2];
-if (process.argv.length !== 3 || !["bootRun", "build", "test", "importParking"].includes(task)) {
-  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test|importParking>");
+const linking = task === "linkSeoulParking";
+const apply = linking && process.argv.length === 4 && process.argv[3] === "--apply";
+if ((!apply && process.argv.length !== 3) || !["bootRun", "build", "test", "importParking", "linkSeoulParking"].includes(task)) {
+  console.error("Usage: node scripts/gradle.mjs <bootRun|build|test|importParking|linkSeoulParking> [--apply]");
   process.exit(1);
 }
 
@@ -13,7 +15,7 @@ const command = windows ? (process.env.ComSpec || "cmd.exe") : "/bin/sh";
 const wrapper = windows ? ["/d", "/c", "gradlew.bat"] : ["./gradlew"];
 const development = task === "bootRun";
 const importing = task === "importParking";
-if (development || importing) {
+if (development || importing || linking) {
   try {
     loadEnvFile(new URL("../.env", import.meta.url));
   } catch (error) {
@@ -33,8 +35,8 @@ if (development) {
 }
 
 // 개발 JVM을 이 명령의 프로세스 트리 안에서 실행한다.
-const options = development || importing ? ["--no-daemon"] : [];
-const gradle = spawn(command, [...wrapper, ...options, task], {
+const options = development || importing || linking ? ["--no-daemon"] : [];
+const gradle = spawn(command, [...wrapper, ...options, task, ...(apply ? ["--args=--apply"] : [])], {
   cwd: new URL("../apps/api/", import.meta.url),
   stdio: "inherit",
 });

@@ -15,7 +15,7 @@ type Runtime = {
 };
 const jsKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
-export function KakaoEngine({ controls, initialView, initialSpatial, rows, selected, spatial, camera,
+export function KakaoEngine({ controls, initialView, initialSpatial, rows, availability, selected, spatial, camera,
   onSelect, onViewport, onStatus }: EngineProps) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<Runtime | null>(null);
@@ -126,7 +126,7 @@ export function KakaoEngine({ controls, initialView, initialSpatial, rows, selec
     };
   }, [controls, initialSpatial, initialView]);
 
-  useEffect(() => { engine.current?.markers.update(rows, selected); }, [generation, rows, selected]);
+  useEffect(() => { engine.current?.markers.update(rows, selected, availability); }, [generation, rows, selected, availability]);
 
   useEffect(() => {
     const runtime = engine.current;

@@ -5,6 +5,7 @@ import type { Theme } from "@/features/theme-switch/theme";
 import { mapPreferenceCookie, readMapPreference } from "@/shared/lib/map-preference";
 import "./globals.css";
 import "./workspace.css";
+import "./availability.css";
 
 export const metadata: Metadata = {
   title: "ParkPredict · 주차장 탐색",

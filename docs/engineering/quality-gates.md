@@ -17,6 +17,8 @@ API 테스트가 포함되는 `pnpm test:api`, `pnpm build:api`, `pnpm verify:fa
 
 기본 Playwright는 준비·클러스터·반경·리사이즈를 테스트 SDK로 검증합니다. 실제 PostGIS 스모크와 카카오 인증 스모크는 별도입니다. 라이브 카카오 호출 전에 웹 도메인과 앱 무료 쿼터를 확인합니다. [지도 검증 절차](../../specs/004-interactive-parking-map/quickstart.md)
 
+서울 현황 회귀는 PostgreSQL·Redis Testcontainers와 모의 서울 HTTP를 사용하는 JUnit, 합성 Playwright 검증에 포함됩니다. 두 독립 API 프로세스의 부하 비교는 `apps/api`에서 Gradle Wrapper의 `benchmarkAvailability`로 실행하며 개인 측정 기록은 로컬 Git 제외 경로에 저장됩니다. [현황 검증](../../specs/006-realtime-parking-availability/quickstart.md)
+
 검증 실행기는 기존 pnpm 스크립트를 순차 실행하고 명령, 출력, 소요 시간과 `PASS`, `FAIL`, `SKIPPED`를 표시합니다. 첫 실패 후 해당 프로필의 남은 단계는 `SKIPPED`로 기록되며 전체 종료 코드는 0이 아닙니다. 프로필에 포함된 모든 단계가 성공하면 0을 반환합니다. 전체 검증에서 Gradle `test`는 `build`에 포함되며, 웹 Typecheck와 Next.js 빌드는 각각 기존 명령을 사용합니다. Next.js가 빌드 중 내부에서 수행하는 타입 검사도 적용됩니다.
 
 ## 세부 완료 기준

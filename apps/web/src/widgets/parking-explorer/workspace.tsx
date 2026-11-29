@@ -12,11 +12,13 @@ import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria, ty
 import type { Place } from "@/features/destination-search/places-api";
 import { SearchForm } from "@/features/parking-search/search-form";
 import { useWorkspace } from "@/features/parking-selection/store";
+import { useParkingAvailability } from "@/features/parking-availability/use-parking-availability";
 import { ThemeSwitch } from "@/features/theme-switch/theme-switch";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen";
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tooltip";
 import { DetailContent } from "./parking-detail";
+import { AvailabilityControl } from "./parking-availability";
 import { ListSkeleton, MoreResults, ParkingList, virtualThreshold, type ParkingListHandle } from "./parking-list";
 import type { CameraTarget } from "./map-engine";
 import { ResizeHandle } from "./resize-handle";
@@ -68,6 +70,7 @@ export function Workspace() {
   const list = useInfiniteQuery(listOptions(criteria, destination?.id));
   const rows = useMemo(() => Array.from(new Map(list.data?.pages.flatMap((page) =>
     page.items.map((item) => [item.id, item] as const))).values()), [list.data]);
+  const availability = useParkingAvailability(scope, rows);
   const chosen = scope === selected?.scope && rows.some((row) => row.id === selected.id) ? selected.id : null;
   const showSheet = !wide && sheetOpen && chosen !== null;
   const active = wide && rightOpen ? chosen ?? rows[0]?.id ?? null : showSheet ? chosen : null;
@@ -173,7 +176,7 @@ export function Workspace() {
     <div className="skeleton skeleton-line" /><div className="skeleton skeleton-caption" /><p>상세 정보를 불러오는 중</p>
   </div> : active && detail.isError ? <Feedback icon={<CircleAlert />} title="상세 조회 실패"
     description={errorMessage(detail.error)} action={<Button onClick={() => void detail.refetch()}>다시 시도</Button>} error />
-    : active && detail.data ? <DetailContent lot={detail.data} /> : <Feedback icon={<SquareParking />}
+    : active && detail.data ? <DetailContent lot={detail.data} availability={availability.byId.get(active)} /> : <Feedback icon={<SquareParking />}
       title="주차장을 선택하세요" description="검색 목록에서 선택하면 시설과 요금 정보를 확인할 수 있습니다." />;
 
   return <div className="app-shell">
@@ -198,6 +201,7 @@ export function Workspace() {
           <div><span>좌표 확인</span><strong>{list.data ? rows.filter((lot) => lot.locationStatus === "VALID").length : "—"}</strong></div>
         </div>
       </div>
+      <AvailabilityControl state={availability} total={rows.length} />
       <nav className="mobile-tabs" aria-label="탐색 보기">
         <Button variant="ghost" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List size={16} />목록</Button>
         <Button variant="ghost" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><MapIcon size={16} />지도 영역</Button>
@@ -220,7 +224,7 @@ export function Workspace() {
             <div ref={scroll} className="results-scroll" data-virtual={rows.length >= virtualThreshold}
               aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
               {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList ref={resultList} scroll={scroll}
-                rows={rows} selected={chosen ?? active} onSelect={choose} />
+                rows={rows} selected={chosen ?? active} onSelect={choose} availability={availability.byId} />
                 : list.isError ? <Feedback icon={<CircleAlert />} title="목록 조회 실패" description={errorMessage(list.error)}
                   action={<Button onClick={() => void list.refetch()}>다시 시도</Button>} error />
                 : <Feedback icon={<SearchX />} title="조건에 맞는 주차장이 없습니다" description="검색어나 필터를 조정해 보세요."
@@ -236,6 +240,7 @@ export function Workspace() {
         </section>
         {leftOpen ? <ResizeHandle side="left" grid={grid} /> : <span className="panel-gap" aria-hidden="true" />}
         <MapShell rows={rows} selected={chosen} spatial={criteria.spatial} camera={camera?.scope === scope ? camera : null}
+          availability={availability.byId}
           destinationName={destinationName} full={full} filtersOpen={mapFilters} truncated={list.data?.pages.some((page) => page.truncated) ?? false}
           pending={list.isPending} failed={list.isError && rows.length === 0} onSelect={chooseMarker} onBounds={chooseBounds}
           onDestination={chooseDestination} onRadius={(radiusM) => radius && apply({ ...criteria, spatial: { ...radius, radiusM } }, false)}

@@ -13,3 +13,34 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   return relay(request, segment ? `${base}/${segment}` : base);
 }
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ segments?: string[] }> }) {
+  const { segments = [] } = await params;
+  if (segments.length !== 2 || segments[0] !== "availability" || segments[1] !== "query") {
+    return response(404, "UNSUPPORTED_PATH");
+  }
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return response(415, "INVALID_REQUEST");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return response(400, "INVALID_REQUEST");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let size = 0;
+  let body = "";
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > 24_000) {
+        await reader.cancel();
+        return response(413, "INVALID_REQUEST");
+      }
+      body += decoder.decode(part.value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch {
+    return response(400, "INVALID_REQUEST");
+  }
+  return relay(request, `${base}/availability/query`, body);
+}

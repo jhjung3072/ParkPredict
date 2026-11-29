@@ -3,7 +3,7 @@ import { createServer, type RequestListener } from "node:http";
 import { once } from "node:events";
 import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { GET } from "@/app/api/v1/parking-lots/[[...segments]]/route";
+import { GET, POST } from "@/app/api/v1/parking-lots/[[...segments]]/route";
 import { GET as places } from "@/app/api/v1/places/search/route";
 
 const path = "/api/v1/parking-lots";
@@ -79,5 +79,27 @@ it("타임아웃을 504로 변환한다", async () => {
     expect(configured).toHaveBeenCalledWith(8000);
     expect(result.status).toBe(504);
     expect((await result.json()).code).toBe("UPSTREAM_TIMEOUT");
+  } finally { await close(); }
+});
+
+it("현황 JSON 일괄 요청만 고정 Spring POST 경로에 전달한다", async () => {
+  const close = await upstream(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ method: request.method, path: request.url, body, auth: Boolean(request.headers.authorization) }));
+  });
+  try {
+    const params = Promise.resolve({ segments: ["availability", "query"] });
+    const body = JSON.stringify({ ids: ["00000000-0000-4000-8000-000000000001"] });
+    const result = await POST(new NextRequest(`http://localhost${path}/availability/query?ignored=x`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "fixture-only" }, body,
+    }), { params });
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual({ method: "POST", path: path + "/availability/query", body, auth: false });
+    const tooBig = await POST(new NextRequest(`http://localhost${path}/availability/query`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "x".repeat(24_001),
+    }), { params });
+    expect(tooBig.status).toBe(413);
   } finally { await close(); }
 });

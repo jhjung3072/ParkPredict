@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import { lotPoint, validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/search";
+import { toneDetails, type AvailabilityIndex } from "@/entities/parking-lot/availability";
 import { PlaceSearch } from "@/features/destination-search/place-search";
 import type { Place } from "@/features/destination-search/places-api";
 import { useWorkspace } from "@/features/parking-selection/store";
@@ -21,6 +22,7 @@ export const radiusLabel = (value: number) => value < 1000 ? `${value}m` : `${va
 
 export type MapProps = {
   rows: ParkingLot[];
+  availability: AvailabilityIndex;
   selected: string | null;
   spatial?: Spatial;
   camera: CameraTarget | null;
@@ -81,6 +83,7 @@ export function MapShell(props: MapProps) {
   const exitFull = useEffectEvent(() => props.onFull());
   const common = {
     controls, initialView: handoff?.view, initialSpatial: handoff?.spatial ?? "", rows: props.rows,
+    availability: props.availability,
     selected: props.selected, spatial, camera: handoff?.camera === props.camera ? null : props.camera,
     onStatus: setStatus, onSelect: props.onSelect,
     onViewport(value: Viewport) {
@@ -181,7 +184,10 @@ export function MapShell(props: MapProps) {
       <div className="map-legend" aria-label="지도 범례"><span><i aria-hidden="true" className="legend-parking">P</i>주차장</span>
         <span><i aria-hidden="true" className="legend-selected">P</i>선택</span>
         <span><i aria-hidden="true" className="legend-destination">◆</i>목적지</span>
-        <span><i aria-hidden="true" className="legend-cluster">3</i>조회 시설 묶음</span></div>
+        <span><i aria-hidden="true" className="legend-cluster">3</i>조회 시설 묶음</span>
+        {props.availability.size > 0 ? Object.entries(toneDetails).map(([tone, value]) => <span key={tone}>
+          <i aria-hidden="true" className="availability-map-key" style={{ background: value.fill }}>{value.symbol}</i>{value.label}
+        </span>) : null}</div>
       {ready ? <p role="status">{pending ? "주차장 조회 중" : `지도에 표시할 수 있는 시설 ${count}개`}
         {truncated ? " · 최대 300건까지만 조회됩니다. 확대해 다시 검색하세요." : null}
         {!pending && !failed && canSearch && !committed ? " · 현재 영역 검색 가능" : null}

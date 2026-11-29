@@ -24,6 +24,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parking-lots/availability/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 조회한 주차장의 서울시 현황을 일괄 확인 */
+        post: operations["queryParkingAvailability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parking-lots/map": {
         parameters: {
             query?: never;
@@ -102,6 +119,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AvailabilityResponse: {
+            /** @enum {string} */
+            cache: "NONE" | "HIT" | "REFRESHED" | "STALE";
+            /** @enum {string|null} */
+            issue?: "SOURCE_UNCONFIGURED" | "SOURCE_AUTH" | "SOURCE_LIMIT" | "SOURCE_TIMEOUT" | "SOURCE_HTTP" | "SOURCE_RESPONSE" | "INCOMPLETE_SNAPSHOT" | "REDIS_UNAVAILABLE" | "CACHE_INVALID" | "REFRESH_BUSY" | null;
+            items: components["schemas"]["Entry"][];
+            /** Format: date-time */
+            queriedAt: string;
+        };
         Detail: {
             accessibleParking?: boolean | null;
             feeTerms?: {
@@ -130,6 +156,34 @@ export interface components {
             sourceCode?: string;
             /** Format: int32 */
             totalSpaces?: number | null;
+        };
+        Entry: {
+            /** Format: int32 */
+            availableSpaces?: number | null;
+            /** Format: date-time */
+            fetchedAt?: string | null;
+            /** Format: date-time */
+            freshUntil?: string | null;
+            /** @enum {string} */
+            freshness: "FRESH" | "STALE" | "UNKNOWN";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            observedAt?: string | null;
+            /**
+             * Format: double
+             * @description 점유 비율 0~1
+             */
+            occupancyRate?: number | null;
+            /** Format: int32 */
+            occupiedSpaces?: number | null;
+            source?: string | null;
+            /** @enum {string} */
+            status: "AVAILABLE" | "CONGESTED" | "FULL" | "STALE" | "UNKNOWN" | "UNSUPPORTED" | "ERROR";
+            /** Format: int32 */
+            totalSpaces?: number | null;
+            /** Format: date-time */
+            usableUntil?: string | null;
         };
         FieldIssue: {
             code?: string;
@@ -217,6 +271,9 @@ export interface components {
             /** Format: uri */
             type?: string;
         };
+        Request: {
+            ids: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -286,6 +343,48 @@ export interface operations {
                 };
             };
             /** @description 기본 데이터 저장소 조회 실패 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    queryParkingAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description 현황·미연동·개별 오류를 포함한 결과 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityResponse"];
+                };
+            };
+            /** @description 잘못된 요청 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description 시설 매핑 저장소 조회 실패 */
             503: {
                 headers: {
                     [name: string]: unknown;

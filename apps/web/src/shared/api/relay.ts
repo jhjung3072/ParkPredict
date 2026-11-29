@@ -5,17 +5,19 @@ export function response(status: number, code: string) {
     { status, headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" } });
 }
 
-export async function relay(request: NextRequest, path: string) {
+export async function relay(request: NextRequest, path: string, body?: string) {
   try {
     const origin = new URL(process.env.PARKPREDICT_API_ORIGIN ?? "http://127.0.0.1:8080");
     if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password
       || origin.pathname !== "/" || origin.search || origin.hash) return response(502, "UPSTREAM_UNAVAILABLE");
 
     const target = new URL(path, origin);
-    target.search = request.nextUrl.search;
-    const timeout = AbortSignal.timeout(8_000);
+    if (body === undefined) target.search = request.nextUrl.search;
+    const timeout = AbortSignal.timeout(body === undefined ? 8_000 : 16_000);
     const upstream = await fetch(target, { cache: "no-store", redirect: "error",
-      headers: { Accept: "application/json, application/problem+json" },
+      method: body === undefined ? "GET" : "POST", body,
+      headers: { Accept: "application/json, application/problem+json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       signal: AbortSignal.any([request.signal, timeout]) });
     const headers = new Headers({ "Cache-Control": upstream.headers.get("cache-control") ?? "no-store" });
     for (const name of ["content-type", "retry-after"]) {

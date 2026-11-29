@@ -6,6 +6,7 @@ PostgreSQL은 원천과 주차장 기본정보 및 최소 Import 결과를 보�
 erDiagram
     parking_source ||--o{ parking_lot : provides
     parking_source ||--o{ import_run : scopes
+    parking_lot ||--o| parking_source_mapping : verified_as
     parking_source {
         text source_code PK
     }
@@ -22,9 +23,18 @@ erDiagram
         text status
         timestamptz started_at
     }
+    parking_source_mapping {
+        uuid parking_lot_id PK,FK
+        text guide_code UK
+        text live_code UK
+        text catalog_fingerprint
+        timestamptz verified_at
+    }
 ```
 
-내부 UUID와 원천 코드·외부 ID를 분리합니다. 구조화한 운영·요금 단면은 기본정보와 함께 보존합니다. Flyway V1은 PostGIS 확장, V2는 시설과 실행 스키마, V3는 원천 위경도 텍스트·장애인 주차구역·반경 인덱스·성공 판본 조회 인덱스를 추가합니다. 서울 연계와 요금 규칙은 후속 설계에 따릅니다.
+내부 UUID와 원천 코드·외부 ID를 분리합니다. 구조화한 운영·요금 단면은 기본정보와 함께 보존합니다. Flyway V1은 PostGIS 확장, V2는 시설과 실행 스키마, V3는 원천 위경도 텍스트·장애인 주차구역·공간 검색 인덱스, V4는 확인한 서울 시설 연결을 추가합니다.
+
+`parking_source_mapping`은 내부 시설, OA-13122 코드와 OA-21709 코드에 각각 유일성을 적용합니다. 대조한 이름·주소·유형·면수, 좌표 비교 여부와 검증 시각을 기록합니다. 카탈로그가 바뀌면 해시 확인으로 오래된 연결을 조회에서 제외합니다. 현황 자체는 Redis에 저장합니다. [수동 연결과 최신성](data-ingestion.md)
 
 ## 공간 타입과 인덱스
 

@@ -1,8 +1,10 @@
 package com.parkpredict.api.parking;
 
+import com.parkpredict.api.availability.ParkingAvailabilityController;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,7 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-@RestControllerAdvice(assignableTypes = ParkingSearchController.class)
+@RestControllerAdvice(assignableTypes = {ParkingSearchController.class, ParkingAvailabilityController.class})
 class ParkingSearchErrors {
     @ExceptionHandler(ParkingSearchProblem.class)
     Problem searchFailure(ParkingSearchProblem failure) {
@@ -44,6 +46,11 @@ class ParkingSearchErrors {
     @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
     Problem databaseUnavailable() {
         return new Problem(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "기본정보 조회를 잠시 후 다시 시도하세요.", List.of());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    Problem invalidBody() {
+        return new Problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "요청 본문의 형식을 확인하세요.", List.of());
     }
 
     public record FieldIssue(String field, String code) {}

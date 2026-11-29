@@ -58,3 +58,20 @@ tasks.register<JavaExec>("importParking") {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     args("--execute-parking-import")
 }
+
+tasks.register<JavaExec>("linkSeoulParking") {
+    group = "application"
+    description = "Review or apply verified Seoul parking links"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.parkpredict.api.availability.SeoulLinkCommand"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+tasks.register<JavaExec>("benchmarkAvailability") {
+    group = "verification"
+    description = "Measure availability on two isolated API processes with mock Seoul data"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.parkpredict.api.availability.AvailabilityBenchmark"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    args(rootProject.layout.projectDirectory.file("../../.portfolio-local/benchmarks/step-10-backend.json").asFile.absolutePath)
+}

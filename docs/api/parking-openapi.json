@@ -1,6 +1,53 @@
 {
   "components": {
     "schemas": {
+      "AvailabilityResponse": {
+        "properties": {
+          "cache": {
+            "enum": [
+              "NONE",
+              "HIT",
+              "REFRESHED",
+              "STALE"
+            ],
+            "type": "string"
+          },
+          "issue": {
+            "enum": [
+              "SOURCE_UNCONFIGURED",
+              "SOURCE_AUTH",
+              "SOURCE_LIMIT",
+              "SOURCE_TIMEOUT",
+              "SOURCE_HTTP",
+              "SOURCE_RESPONSE",
+              "INCOMPLETE_SNAPSHOT",
+              "REDIS_UNAVAILABLE",
+              "CACHE_INVALID",
+              "REFRESH_BUSY"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          },
+          "queriedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cache",
+          "items",
+          "queriedAt"
+        ],
+        "type": "object"
+      },
       "Detail": {
         "properties": {
           "accessibleParking": {
@@ -107,6 +154,103 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "Entry": {
+        "properties": {
+          "availableSpaces": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fetchedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "freshUntil": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "freshness": {
+            "enum": [
+              "FRESH",
+              "STALE",
+              "UNKNOWN"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occupancyRate": {
+            "description": "점유 비율 0~1",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "occupiedSpaces": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "AVAILABLE",
+              "CONGESTED",
+              "FULL",
+              "STALE",
+              "UNKNOWN",
+              "UNSUPPORTED",
+              "ERROR"
+            ],
+            "type": "string"
+          },
+          "totalSpaces": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "usableUntil": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "freshness",
+          "id",
+          "status"
+        ],
         "type": "object"
       },
       "FieldIssue": {
@@ -339,6 +483,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Request": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "minLength": 1,
+              "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+              "type": "string"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
         "type": "object"
       }
     }
@@ -615,6 +778,57 @@
         "summary": "주차장 목록 및 공간 검색",
         "tags": [
           "parking-search-controller"
+        ]
+      }
+    },
+    "/api/v1/parking-lots/availability/query": {
+      "post": {
+        "operationId": "queryParkingAvailability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            },
+            "description": "현황·미연동·개별 오류를 포함한 결과"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "잘못된 요청"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "시설 매핑 저장소 조회 실패"
+          }
+        },
+        "summary": "조회한 주차장의 서울시 현황을 일괄 확인",
+        "tags": [
+          "parking-availability-controller"
         ]
       }
     },

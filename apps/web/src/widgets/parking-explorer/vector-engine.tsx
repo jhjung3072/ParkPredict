@@ -49,7 +49,7 @@ function isStyle(data: unknown): data is StyleSpecification {
     && "layers" in data && Array.isArray(data.layers);
 }
 
-export function VectorEngine({ controls, initialView, initialSpatial, rows, selected, spatial, camera,
+export function VectorEngine({ controls, initialView, initialSpatial, rows, availability, selected, spatial, camera,
   onStatus, onSelect, onViewport, style, tilted }: EngineProps & { style: VectorStyle; tilted: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<Runtime | null>(null);
@@ -57,7 +57,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, sele
   const report = useEffectEvent(onStatus);
   const choose = useEffectEvent(onSelect);
   const viewport = useEffectEvent(onViewport);
-  const currentInputs = useEffectEvent(() => ({ style, rows, selected, spatial, tilted }));
+  const currentInputs = useEffectEvent(() => ({ style, rows, availability, selected, spatial, tilted }));
 
   useEffect(() => {
     const element = host.current;
@@ -107,7 +107,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, sele
         current.overlay = overlay;
         overlay.attach();
         const values = currentInputs();
-        overlay.update(values.rows, values.selected, values.spatial);
+        overlay.update(values.rows, values.selected, values.spatial, values.availability);
         if (map.getLayer(buildingHeight)) map.setLayoutProperty(buildingHeight, "visibility", values.tilted ? "visible" : "none");
       };
       const tile = (event: MapSourceDataEvent) => {
@@ -121,7 +121,13 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, sele
         node.dataset.renderedParking = String(features.length);
         node.dataset.renderedClusters = String(features.filter((feature) => feature.layer.id === cluster).length);
         node.dataset.renderedSelection = String(features.some((feature) => feature.layer.id === selectionPoint));
+        const states = currentInputs().availability.size ? features.filter((feature) => typeof feature.id === "string")
+          .map((feature) => map.getFeatureState({ source: feature.source, id: feature.id }).availability)
+          .filter((value): value is string => typeof value === "string") : [];
+        node.dataset.renderedAvailability = [...new Set(states)].sort().join(",");
         node.dataset.loadedStyle = current.style;
+        const canvas = map.getCanvas();
+        node.dataset.renderedSize = `${canvas.clientWidth}x${canvas.clientHeight}`;
         node.dataset.settledPitch = String(map.getPitch());
         report(current.assetError ? "partial" : "ready");
       };
@@ -256,7 +262,8 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, sele
     return () => { abort.abort(); window.clearTimeout(timer); };
   }, [generation, style]);
 
-  useEffect(() => { runtime.current?.overlay?.update(rows, selected, spatial); }, [generation, rows, selected, spatial]);
+  useEffect(() => { runtime.current?.overlay?.update(rows, selected, spatial, availability); },
+    [generation, rows, selected, spatial, availability]);
 
   useEffect(() => {
     const current = runtime.current;

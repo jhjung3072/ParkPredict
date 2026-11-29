@@ -10,7 +10,10 @@ const types = new URL("../apps/web/src/shared/api/generated/parking.ts", import.
 const cli = new URL("../bin/cli.js", pathToFileURL(require.resolve("openapi-typescript")));
 const web = fileURLToPath(new URL("../apps/web/", import.meta.url));
 const mode = process.argv[2];
-const paths = ["/api/v1/parking-lots", "/api/v1/parking-lots/map", "/api/v1/parking-lots/nearby", "/api/v1/parking-lots/{id}", "/api/v1/places/search"];
+const routes = [
+  ["/api/v1/parking-lots", "get"], ["/api/v1/parking-lots/map", "get"], ["/api/v1/parking-lots/nearby", "get"],
+  ["/api/v1/parking-lots/{id}", "get"], ["/api/v1/places/search", "get"], ["/api/v1/parking-lots/availability/query", "post"],
+];
 
 function ordered(value) {
   if (Array.isArray(value)) return value.map(ordered);
@@ -28,11 +31,11 @@ async function snapshot() {
   const response = await fetch(new URL("/v3/api-docs", origin), { signal: AbortSignal.timeout(10_000), redirect: "error" });
   if (!response.ok) throw new Error(`OpenAPI HTTP ${response.status}`);
   const live = await response.json();
-  if (!live.openapi?.startsWith("3.1.") || !paths.every((path) => live.paths?.[path]?.get?.responses?.["200"])) {
+  if (!live.openapi?.startsWith("3.1.") || !routes.every(([path, method]) => live.paths?.[path]?.[method]?.responses?.["200"])) {
     throw new Error("OpenAPI 3.1 주차장 응답 계약 누락");
   }
   const document = { openapi: live.openapi, info: { title: "ParkPredict Parking API", version: "1" },
-    paths: Object.fromEntries(paths.map((path) => [path, live.paths[path]])), components: live.components };
+    paths: Object.fromEntries(routes.map(([path]) => [path, live.paths[path]])), components: live.components };
   return JSON.stringify(ordered(document), null, 2) + "\n";
 }
 
