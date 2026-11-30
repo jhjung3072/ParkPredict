@@ -1,5 +1,6 @@
 package com.parkpredict.api.analytics;
 
+import com.parkpredict.api.observability.RequestTracing;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -46,35 +47,35 @@ class InteractionEventController {
         content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = EventProblem.class)))
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     CompletableFuture<ResponseEntity<?>> publish(HttpServletRequest request) {
+        var requestId = RequestTracing.id(request);
         var target = publisher.getIfAvailable();
-        if (target == null) return done(problem(HttpStatus.SERVICE_UNAVAILABLE, "ANALYTICS_DISABLED", "분석 기능이 비활성 상태입니다."));
-        if (request.getContentLengthLong() > InteractionEventCodec.MAX_BYTES) return done(tooLarge());
+        if (target == null) return done(problem(requestId, HttpStatus.SERVICE_UNAVAILABLE, "ANALYTICS_DISABLED", "분석 기능이 비활성 상태입니다."));
+        if (request.getContentLengthLong() > InteractionEventCodec.MAX_BYTES) return done(tooLarge(requestId));
 
         InteractionEvent event;
         try {
             var bytes = request.getInputStream().readNBytes(InteractionEventCodec.MAX_BYTES + 1);
-            if (bytes.length > InteractionEventCodec.MAX_BYTES) return done(tooLarge());
+            if (bytes.length > InteractionEventCodec.MAX_BYTES) return done(tooLarge(requestId));
             event = codec.readInput(bytes, Instant.now());
         } catch (IOException | InteractionEventCodec.InvalidEvent e) {
-            return done(problem(HttpStatus.BAD_REQUEST, "INVALID_EVENT", "이벤트 계약을 확인하세요."));
+            return done(problem(requestId, HttpStatus.BAD_REQUEST, "INVALID_EVENT", "이벤트 계약을 확인하세요."));
         }
         return target.publish(event).thenApply(outcome -> switch (outcome) {
             case ACCEPTED -> ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(new Receipt(event.eventId()));
-            case BUSY -> problem(HttpStatus.SERVICE_UNAVAILABLE, "ANALYTICS_BUSY", "분석 처리 한도에 도달했습니다.");
-            case UNCONFIRMED -> problem(HttpStatus.SERVICE_UNAVAILABLE, "PUBLISH_UNCONFIRMED", "브로커의 발행 승인 여부를 확인하지 못했습니다.");
+            case BUSY -> problem(requestId, HttpStatus.SERVICE_UNAVAILABLE, "ANALYTICS_BUSY", "분석 처리 한도에 도달했습니다.");
+            case UNCONFIRMED -> problem(requestId, HttpStatus.SERVICE_UNAVAILABLE, "PUBLISH_UNCONFIRMED", "브로커의 발행 승인 여부를 확인하지 못했습니다.");
         });
     }
 
-    private ResponseEntity<?> tooLarge() {
-        return problem(HttpStatus.CONTENT_TOO_LARGE, "EVENT_TOO_LARGE", "이벤트 본문의 크기 한도를 확인하세요.");
+    private ResponseEntity<?> tooLarge(UUID requestId) {
+        return problem(requestId, HttpStatus.CONTENT_TOO_LARGE, "EVENT_TOO_LARGE", "이벤트 본문의 크기 한도를 확인하세요.");
     }
 
     private CompletableFuture<ResponseEntity<?>> done(ResponseEntity<?> response) {
         return CompletableFuture.completedFuture(response);
     }
 
-    private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, String detail) {
-        var requestId = UUID.randomUUID();
+    private ResponseEntity<ProblemDetail> problem(UUID requestId, HttpStatus status, String code, String detail) {
         var problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(URI.create("urn:parkpredict:problem:" + code.toLowerCase(Locale.ROOT)));
         problem.setInstance(URI.create("urn:parkpredict:request:" + requestId));

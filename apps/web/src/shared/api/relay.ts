@@ -20,7 +20,7 @@ export async function relay(request: NextRequest, path: string, body?: string, t
         ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       signal: AbortSignal.any([request.signal, timeout]) });
     const headers = new Headers({ "Cache-Control": upstream.headers.get("cache-control") ?? "no-store" });
-    for (const name of ["content-type", "retry-after"]) {
+    for (const name of ["content-type", "retry-after", "x-request-id"]) {
       const value = upstream.headers.get(name);
       if (value) headers.set(name, value);
     }

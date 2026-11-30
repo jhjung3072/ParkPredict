@@ -11,6 +11,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -32,6 +34,7 @@ import org.springframework.util.backoff.FixedBackOff;
 @ConditionalOnProperty(prefix = "parkpredict.analytics", name = "enabled", havingValue = "true")
 @ConditionalOnWebApplication
 class InteractionKafka {
+    private static final Logger LOG = LoggerFactory.getLogger(InteractionKafka.class);
     static final String TOPIC = "parkpredict.interaction-events.v1";
     static final String DLT = TOPIC + ".DLT";
     static final String LISTENER = "interactionAnalytics";
@@ -56,6 +59,8 @@ class InteractionKafka {
             if (!Arrays.equals(record.key(), expectedKey)) throw new InteractionEventCodec.InvalidEvent();
             var result = processor.process(event, record);
             metrics.counter("parkpredict.analytics.consume", "outcome", result.name()).increment();
+            LOG.debug("Kafka event processed eventId={} outcome={} partition={} offset={}",
+                event.eventId(), result, record.partition(), record.offset());
         } catch (RuntimeException e) {
             metrics.counter("parkpredict.analytics.consume", "outcome", "FAILED").increment();
             throw e;
@@ -105,6 +110,8 @@ class InteractionKafka {
         try {
             kafka.send(new ProducerRecord<>(DLT, record.partition(), key, codec.write(entry))).get(2800, TimeUnit.MILLISECONDS);
             metrics.counter("parkpredict.analytics.dlt", "outcome", "STORED", "reason", reason).increment();
+            LOG.warn("Kafka event quarantined eventId={} reason={} partition={} offset={} attempts={}",
+                id, reason, record.partition(), record.offset(), entry.processingAttempts());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("DLT_UNCONFIRMED");

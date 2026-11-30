@@ -1,5 +1,6 @@
 package com.parkpredict.api.availability;
 
+import com.parkpredict.api.observability.ExternalCallMetrics;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.URLDecoder;
@@ -33,10 +34,12 @@ class TsParkingSource {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     private final ObjectMapper json;
     private final String key;
+    private final ExternalCallMetrics metrics;
 
     TsParkingSource(ObjectMapper json, @Value("${TS_PARKING_SERVICE_KEY:}") String dedicated,
-                    @Value("${PUBLIC_DATA_SERVICE_KEY:}") String portal) {
+                    @Value("${PUBLIC_DATA_SERVICE_KEY:}") String portal, ExternalCallMetrics metrics) {
         this.json = json;
+        this.metrics = metrics;
         var value = dedicated.isBlank() ? portal.strip() : dedicated.strip();
         String encoded = "";
         if (value.matches("[a-zA-Z0-9+/%=_-]{1,256}")) {
@@ -107,6 +110,11 @@ class TsParkingSource {
         var url = URI.create(BASE + operation + "_v1?format=2&pageNo=" + page + "&numOfRows=" + size
             + (district.isEmpty() ? "" : "&sigunguCd=" + district) + "&serviceKey=" + key);
         long timeout = Math.min(left, Duration.ofSeconds(8).toNanos());
+        var kind = operation.equals("PrkRealtimeInfo") ? ExternalCallMetrics.Operation.TS_REALTIME : ExternalCallMetrics.Operation.TS_FACILITIES;
+        return metrics.attempt(kind, () -> fetch(url, timeout));
+    }
+
+    private JsonNode fetch(URI url, long timeout) {
         var future = client.sendAsync(HttpRequest.newBuilder(url).timeout(Duration.ofNanos(timeout)).GET().build(),
             HttpResponse.BodyHandlers.ofByteArray());
         try {

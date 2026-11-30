@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 4s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: parkpredict-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:9091"]
+    # 방문 ID, 상세 URI 및 외부 URL을 수집 라벨로 사용하지 않는다.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "http_server_requests_.*|jvm_memory_.*|jvm_gc_pause_.*|jvm_threads_.*|process_cpu_usage|system_cpu_usage|hikaricp_connections.*|parkpredict_.*|kafka_producer_(record_(send|error|retry)_total|request_latency_(avg|max))|kafka_consumer_(coordinator_assigned_partitions|fetch_manager_records_(consumed_total|lag_max))"
+        action: keep

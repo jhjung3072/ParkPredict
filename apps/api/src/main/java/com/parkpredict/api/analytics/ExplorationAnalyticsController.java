@@ -1,11 +1,11 @@
 package com.parkpredict.api.analytics;
 
+import com.parkpredict.api.observability.RequestTracing;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.Set;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springdoc.core.annotations.ParameterObject;
@@ -77,7 +77,7 @@ class ExplorationAnalyticsController {
         var problem = ProblemDetail.forStatusAndDetail(status, description);
         problem.setType(URI.create("urn:parkpredict:problem:" + code));
         problem.setProperty("code", code);
-        problem.setProperty("requestId", UUID.randomUUID());
+        problem.setProperty("requestId", RequestTracing.currentId());
         return problem;
     }
 }

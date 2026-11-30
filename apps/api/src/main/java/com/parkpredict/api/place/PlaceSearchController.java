@@ -1,5 +1,6 @@
 package com.parkpredict.api.place;
 
+import com.parkpredict.api.observability.RequestTracing;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -91,7 +92,7 @@ class PlaceSearchController {
 
     static final class PlaceProblem extends ProblemDetail {
         private final String code;
-        private final UUID requestId = UUID.randomUUID();
+        private final UUID requestId = RequestTracing.currentId();
         private final List<FieldIssue> fieldErrors;
 
         PlaceProblem(HttpStatus status, String code, String detail, List<FieldIssue> fieldErrors) {

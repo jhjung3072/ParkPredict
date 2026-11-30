@@ -38,6 +38,8 @@ Windows에서는 하드웨어 가상화와 지원되는 Windows·WSL 2 버전을
 
 `docker compose config --quiet`로 비밀번호를 출력하지 않고 Compose 구성을 확인할 수 있습니다. `pnpm infra:check`는 API 시작 전에도 실행할 수 있습니다. 호스트에서의 연결과 Flyway 적용 여부는 API 실행과 테스트로 확인합니다.
 
+Prometheus와 Grafana는 선택 프로필입니다. `pnpm monitoring:up`, `pnpm monitoring:status`, `pnpm monitoring:down`으로 두 컨테이너를 관리합니다. [관리 포트와 대시보드 접속](observability.md)
+
 ## Spring 프로파일과 Flyway
 
 `pnpm dev:api`는 스크립트의 위치를 기준으로 루트 `.env`를 읽고 `local` 프로파일을 활성화합니다. 기본 프로파일을 직접 실행할 때는 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`와 `SPRING_DATA_REDIS_HOST`, `SPRING_DATA_REDIS_PORT`, `SPRING_DATA_REDIS_PASSWORD`를 실행 환경에서 주입합니다. 기본 Actuator는 전체 상태를 반환하며 `local`과 `test`에서는 DB와 Redis의 상태도 표시합니다.

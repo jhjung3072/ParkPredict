@@ -31,7 +31,7 @@ if (development) {
     console.error(`필수 환경변수 ${missing.join(", ")}를 설정하세요. 루트의 .env.example을 참고하세요.`);
     process.exit(1);
   }
-  process.env.SPRING_PROFILES_ACTIVE = "local";
+  process.env.SPRING_PROFILES_ACTIVE = process.env.PARKPREDICT_MONITORING_ENABLED === "true" ? "local,monitoring" : "local";
 }
 
 // 개발 JVM을 이 명령의 프로세스 트리 안에서 실행한다.

@@ -1,5 +1,6 @@
 package com.parkpredict.api.place;
 
+import com.parkpredict.api.observability.ExternalCallMetrics;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,16 +30,22 @@ class KakaoPlaceClient {
     private final URI endpoint;
     private final RestClient http;
     private final ObjectMapper json;
+    private final ExternalCallMetrics metrics;
 
     @Autowired
-    KakaoPlaceClient(@Value("${KAKAO_REST_API_KEY:}") String key, ObjectMapper json) {
-        this(key, json, ENDPOINT, Duration.ofSeconds(2));
+    KakaoPlaceClient(@Value("${KAKAO_REST_API_KEY:}") String key, ObjectMapper json, ExternalCallMetrics metrics) {
+        this(key, json, ENDPOINT, Duration.ofSeconds(2), metrics);
     }
 
     KakaoPlaceClient(String key, ObjectMapper json, URI endpoint, Duration timeout) {
+        this(key, json, endpoint, timeout, ExternalCallMetrics.UNOBSERVED);
+    }
+
+    KakaoPlaceClient(String key, ObjectMapper json, URI endpoint, Duration timeout, ExternalCallMetrics metrics) {
         this.key = key.trim();
         this.endpoint = endpoint;
         this.json = json;
+        this.metrics = metrics;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .connectTimeout(timeout).followRedirects(HttpClient.Redirect.NEVER).build());
         factory.setReadTimeout(timeout);
@@ -51,7 +58,7 @@ class KakaoPlaceClient {
             .queryParam("page", page).queryParam("size", limit)
             .encode().buildAndExpand(Map.of("query", query)).toUri();
         try {
-            return fetch(uri, page);
+            return metrics.attempt(ExternalCallMetrics.Operation.KAKAO_SEARCH, () -> fetch(uri, page));
         } catch (PlaceException exception) {
             if (!exception.failure.retryable) throw exception;
             try {
@@ -60,7 +67,7 @@ class KakaoPlaceClient {
                 Thread.currentThread().interrupt();
                 throw exception;
             }
-            return fetch(uri, page);
+            return metrics.attempt(ExternalCallMetrics.Operation.KAKAO_SEARCH, () -> fetch(uri, page));
         }
     }
 

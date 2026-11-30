@@ -50,6 +50,8 @@ class AnalyticsKafkaHealth implements HealthIndicator {
         }
     }
 
+    Admin client() { return admin; }
+
     @jakarta.annotation.PreDestroy
     void stop() {
         if (admin != null) admin.close(Duration.ofMillis(600));

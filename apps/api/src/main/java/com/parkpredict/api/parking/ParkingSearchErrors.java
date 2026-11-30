@@ -1,5 +1,6 @@
 package com.parkpredict.api.parking;
 
+import com.parkpredict.api.observability.RequestTracing;
 import com.parkpredict.api.availability.ParkingAvailabilityController;
 import com.parkpredict.api.pricing.FeeRequestProblem;
 import com.parkpredict.api.pricing.ParkingFeeController;
@@ -75,7 +76,7 @@ class ParkingSearchErrors {
         private Problem(HttpStatus status, String code, String detail, List<FieldIssue> issues) {
             super(status.value());
             this.code = code;
-            requestId = UUID.randomUUID();
+            requestId = RequestTracing.currentId();
             fieldErrors = issues;
             setType(URI.create("urn:parkpredict:problem:" + code.toLowerCase(java.util.Locale.ROOT)));
             setTitle(status.getReasonPhrase());

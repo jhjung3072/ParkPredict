@@ -6,12 +6,14 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 
 | 구분 | 현재 저장소에 적용 | 기능 단계에서 적용 예정 |
 | --- | --- | --- |
-| 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, shadcn/ui 기반 UI, TanStack Query, Zustand, Zod, 타입 안전한 OpenAPI Client, MapLibre GL JS, OpenFreeMap, Kakao Maps JavaScript SDK, TanStack Virtual, 추천 지도 레이어 | 탐색 분석 화면 |
-| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI, Spring Kafka 4.2.0 | 탐색 분석 집계 |
-| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Kafka 4.4.0 단일 KRaft 브로커, Docker Compose, GitHub Actions 정의 | 운영 관측 확장 |
+| 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, shadcn/ui 기반 UI, TanStack Query, Zustand, Zod, 타입 안전한 OpenAPI Client, MapLibre GL JS, OpenFreeMap, Kakao Maps JavaScript SDK, TanStack Virtual, 추천 지도 레이어와 탐색 분석 화면 | |
+| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Micrometer, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI, Spring Kafka 4.2.0, 탐색 분석 집계 | |
+| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Kafka 4.4.0 단일 KRaft 브로커, Docker Compose, GitHub Actions 정의, 선택형 Prometheus·Grafana | 운영 관측 확장 |
 | 테스트·개발 | JUnit, Testcontainers, Vitest, React Testing Library, MSW, Playwright·axe, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | 지도 인터랙션 검증 |
 
 현재 전국 기본정보 수동 Import, 공간 검색·시설 상세, 벡터 관제 지도와 카카오 목적지 검색, 명시적 현황·캐시, 전국 시간제 예상 요금·운영 시간과 설명 가능한 추천·비교를 제공합니다. [프론트엔드](frontend.md) · [수동 Import와 현황](data-ingestion.md) · [API 계약](../api/overview.md)
+
+탐색 이벤트가 Kafka를 거쳐 PostgreSQL에 저장되며 웹 분석에서 조회할 수 있습니다. 로컬 관측 프로필에서는 API 관리 포트의 메트릭을 Prometheus가 수집하고 Grafana에서 조회합니다. [탐색 활동 분석](../engineering/exploration-analytics.md) · [로컬 관측성](../engineering/observability.md)
 
 ## 운영과 데이터 흐름
 

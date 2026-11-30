@@ -1,5 +1,6 @@
 package com.parkpredict.api.availability;
 
+import com.parkpredict.api.observability.ExternalCallMetrics;
 import static com.parkpredict.api.availability.AvailabilityResponse.Issue.*;
 
 import java.io.IOException;
@@ -38,23 +39,30 @@ class SeoulParkingSource {
     private final AvailabilityPolicy policy;
     private final HttpClient http;
     private final Clock clock;
+    private final ExternalCallMetrics metrics;
 
     @Autowired
     SeoulParkingSource(@Value("${SEOUL_PARKING_HTTPS_ORIGIN:}") String origin,
                        @Value("${SEOUL_PARKING_INFO_API_KEY:}") String guideKey,
                        @Value("${SEOUL_PARKING_REALTIME_API_KEY:}") String liveKey,
-                       ObjectMapper json, AvailabilityPolicy policy) {
-        this(secureOrigin(origin), guideKey, liveKey, json, policy, Clock.systemUTC());
+                       ObjectMapper json, AvailabilityPolicy policy, ExternalCallMetrics metrics) {
+        this(secureOrigin(origin), guideKey, liveKey, json, policy, Clock.systemUTC(), metrics);
     }
 
     SeoulParkingSource(URI origin, String guideKey, String liveKey, ObjectMapper json,
                        AvailabilityPolicy policy, Clock clock) {
+        this(origin, guideKey, liveKey, json, policy, clock, ExternalCallMetrics.UNOBSERVED);
+    }
+
+    SeoulParkingSource(URI origin, String guideKey, String liveKey, ObjectMapper json,
+                       AvailabilityPolicy policy, Clock clock, ExternalCallMetrics metrics) {
         this.origin = origin;
         this.guideKey = guideKey;
         this.liveKey = liveKey;
         this.json = json;
         this.policy = policy;
         this.clock = clock;
+        this.metrics = metrics;
         http = HttpClient.newBuilder().connectTimeout(policy.requestTimeout()).followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
@@ -109,9 +117,10 @@ class SeoulParkingSource {
     }
 
     private JsonNode fetch(URI uri, String service, long deadline) {
+        var operation = service.equals("GetParkingInfo") ? ExternalCallMetrics.Operation.SEOUL_REALTIME : ExternalCallMetrics.Operation.SEOUL_GUIDE;
         for (int attempt = 0; ; attempt++) {
             try {
-                return once(uri, service, deadline);
+                return metrics.attempt(operation, () -> once(uri, service, deadline));
             } catch (Failure failure) {
                 if (attempt > 0 || !failure.retryable || deadline - System.nanoTime() < Duration.ofMillis(180).toNanos()) throw failure;
                 try {

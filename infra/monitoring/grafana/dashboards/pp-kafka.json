@@ -1,0 +1,424 @@
+{
+  "uid": "pp-kafka",
+  "title": "Kafka Event Pipeline",
+  "tags": [
+    "parkpredict"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "ParkPredict",
+      "tags": [
+        "parkpredict"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "브로커 및 Consumer Group",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "parkpredict_dependency_up{dependency=\"kafka\"}",
+          "legendFormat": "브로커",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "parkpredict_kafka_group_members",
+          "legendFormat": "활성 멤버",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "kafka_consumer_coordinator_assigned_partitions",
+          "legendFormat": "할당 파티션",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "발행 결과",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(parkpredict_analytics_publish_total[5m]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum (rate(kafka_producer_record_send_total[5m]))",
+          "legendFormat": "Kafka client 전송",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "발행 승인 평균 소요 시간",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(parkpredict_analytics_publish_duration_seconds_sum[5m])) / (sum by (outcome) (rate(parkpredict_analytics_publish_duration_seconds_count[5m])) > 0)",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "소비 처리 및 DB 저장 결과",
+      "description": "STORED 는 새 행 저장, DUPLICATE 는 이미 처리한 ID, FAILED 는 소비 시도 실패입니다.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(parkpredict_analytics_consume_total[5m]))",
+          "legendFormat": "{{outcome}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum by (client_id) (rate(kafka_consumer_fetch_manager_records_consumed_total[5m]))",
+          "legendFormat": "fetch {{client_id}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "커밋 오프셋 기준 Lag",
+      "description": "파티션의 로그 끝 오프셋에서 그룹 커밋 오프셋을 뺀 값입니다. 브로커나 커밋 위치를 확인할 수 없으면 값이 비어 있습니다.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "parkpredict_kafka_committed_lag",
+          "legendFormat": "파티션 {{partition}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum(parkpredict_kafka_committed_lag)",
+          "legendFormat": "합계",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "파티션 오프셋 및 클라이언트 Fetch Lag",
+      "description": "클라이언트 Fetch Lag는 이미 읽은 위치를 사용하며 DB 저장 이후의 그룹 커밋과 시점이 다릅니다.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "parkpredict_kafka_end_offset",
+          "legendFormat": "끝 {{partition}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "parkpredict_kafka_committed_offset",
+          "legendFormat": "커밋 {{partition}}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "max(kafka_consumer_fetch_manager_records_lag_max)",
+          "legendFormat": "최대 fetch lag",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "재시도와 DLT",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "parkpredict-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "미수집 / 표본 부족"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum (rate(parkpredict_analytics_retry_total[5m]))",
+          "legendFormat": "소비 재시도",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum by (outcome, reason) (rate(parkpredict_analytics_dlt_total[5m]))",
+          "legendFormat": "DLT {{outcome}} · {{reason}}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "parkpredict-prometheus"
+          },
+          "expr": "sum (rate(kafka_producer_record_error_total[5m]))",
+          "legendFormat": "전송 오류",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

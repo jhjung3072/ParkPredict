@@ -1,5 +1,6 @@
 package com.parkpredict.api.availability;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -38,31 +39,53 @@ class AvailabilitySnapshotCache {
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
     private final String prefix;
+    private final MeterRegistry meters;
+    private final String provider;
 
     @org.springframework.beans.factory.annotation.Autowired
-    AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json) {
-        this(redis, json, PREFIX);
+    AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json, MeterRegistry meters) {
+        this(redis, json, meters, PREFIX, "seoul");
     }
 
-    private AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json, String prefix) {
+    private AvailabilitySnapshotCache(StringRedisTemplate redis, ObjectMapper json, MeterRegistry meters, String prefix, String provider) {
         this.redis = redis;
         this.json = json;
+        this.meters = meters;
         this.prefix = prefix;
+        this.provider = provider;
     }
 
     AvailabilitySnapshotCache forTs() {
-        return new AvailabilitySnapshotCache(redis, json, "parkpredict:availability:ts:v1:");
+        return new AvailabilitySnapshotCache(redis, json, meters, "parkpredict:availability:ts:v1:", "ts");
     }
 
     Read read() {
-        String value = redis.opsForValue().get(prefix + "snapshot");
-        if (value == null) return new Read(null, false);
+        String value;
+        try {
+            value = redis.opsForValue().get(prefix + "snapshot");
+        } catch (DataAccessException failure) {
+            countRead("ERROR");
+            throw failure;
+        }
+        if (value == null) {
+            countRead("MISS");
+            return new Read(null, false);
+        }
         try {
             var snapshot = json.readValue(value, SeoulRow.Snapshot.class);
-            return snapshot != null && snapshot.cachedAt() != null ? new Read(snapshot, false) : new Read(null, true);
+            if (snapshot != null && snapshot.cachedAt() != null) {
+                countRead("HIT");
+                return new Read(snapshot, false);
+            }
         } catch (RuntimeException error) {
-            return new Read(null, true);
+            // 동일한 손상 관측으로 처리한다.
         }
+        countRead("INVALID");
+        return new Read(null, true);
+    }
+
+    private void countRead(String result) {
+        meters.counter("parkpredict.availability.cache.reads", "provider", provider, "result", result).increment();
     }
 
     Optional<AvailabilityResponse.Issue> coolingDown() {

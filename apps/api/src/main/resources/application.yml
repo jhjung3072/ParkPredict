@@ -61,6 +61,10 @@ parkpredict:
     enabled: ${PARKPREDICT_ANALYTICS_ENABLED:false}
 
 management:
+  prometheus:
+    metrics:
+      export:
+        enabled: false
   endpoint:
     health:
       show-components: never

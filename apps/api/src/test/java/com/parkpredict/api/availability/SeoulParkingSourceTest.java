@@ -20,6 +20,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.parkpredict.api.observability.ExternalCallMetrics;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,7 +96,8 @@ class SeoulParkingSourceTest {
         assertThat(catchThrowableOfType(() -> source(quick).realtime(), SeoulParkingSource.Failure.class).issue)
             .isEqualTo(SOURCE_TIMEOUT);
         assertThat(calls.get()).isBetween(1, 2);
-        var runtime = new SeoulParkingSource("http://openapi.seoul.go.kr:8088", "fixture", "fixture", JSON, policy());
+        var runtime = new SeoulParkingSource("http://openapi.seoul.go.kr:8088", "fixture", "fixture", JSON, policy(),
+            ExternalCallMetrics.UNOBSERVED);
         assertThat(catchThrowableOfType(runtime::realtime, SeoulParkingSource.Failure.class).issue).isEqualTo(SOURCE_UNCONFIGURED);
     }
 
