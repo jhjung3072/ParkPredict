@@ -13,7 +13,7 @@
     "data:import": "node scripts/gradle.mjs importParking",
     "data:link:seoul": "node scripts/gradle.mjs linkSeoulParking",
     "data:link:ts": "node scripts/gradle.mjs linkTsParking",
-    "infra:up": "docker compose up --wait --wait-timeout 180",
+    "infra:up": "docker compose up --wait --wait-timeout 180 && docker compose wait kafka-init",
     "infra:down": "docker compose down",
     "infra:stop": "docker compose stop",
     "infra:ps": "docker compose ps --all",

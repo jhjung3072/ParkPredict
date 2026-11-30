@@ -1,20 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryRecommendations, type Preference, type RecommendationInput } from "@/entities/parking-lot/recommendation";
+import { startInteraction } from "@/shared/api/interaction-events";
 
 export function useParkingRecommendation(input?: RecommendationInput, scope?: string) {
   const identity = input ? JSON.stringify([scope, input]) : "";
   const [committed, setCommitted] = useState<{ identity: string; preference: Preference }>();
   const [expired, setExpired] = useState("");
+  const client = useQueryClient();
+  const generation = useRef(0);
+  const lastPreset = useRef("");
+  useEffect(() => () => { generation.current++; }, [identity]);
   const active = committed?.identity === identity && input ? committed.preference : undefined;
-  const query = useQuery({
-    queryKey: ["parking", "recommendation", active ? identity : "", active],
-    queryFn: ({ signal }) => queryRecommendations(input!, active!, signal),
-    enabled: Boolean(active), retry: false, staleTime: Infinity, gcTime: 120_000,
+  const options = (preference?: Preference) => queryOptions({
+    queryKey: ["parking", "recommendation", preference ? identity : "", preference] as const,
+    queryFn: ({ signal }) => {
+      if (!input || !preference) throw new Error("No recommendation intent");
+      return queryRecommendations(input, preference, signal);
+    },
+    retry: false, staleTime: Infinity, gcTime: 120_000,
     refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
+  const query = useQuery({ ...options(active), enabled: false });
   const data = active ? query.data : undefined;
   const receivedAt = query.dataUpdatedAt;
   useEffect(() => {
@@ -33,8 +42,25 @@ export function useParkingRecommendation(input?: RecommendationInput, scope?: st
     failed: Boolean(active) && query.isError, changedScope: Boolean(committed && !active), requiresRefresh,
     run(preference: Preference) {
       if (!input) return;
-      if (active && JSON.stringify(active) === JSON.stringify(preference)) void query.refetch();
-      else setCommitted({ identity, preference });
+      const current = ++generation.current;
+      const { mode, weights } = preference;
+      const presetKey = JSON.stringify(preference);
+      if (presetKey !== lastPreset.current) {
+        lastPreset.current = presetKey;
+        startInteraction("RECOMMENDATION_PRESET_CONFIRMED")({ preset: mode, weights });
+      }
+      const emit = startInteraction("RECOMMENDATION_EXECUTED");
+      if (active && JSON.stringify(active) !== presetKey) {
+        void client.cancelQueries({ queryKey: options(active).queryKey, exact: true });
+      }
+      setCommitted({ identity, preference });
+      void client.fetchQuery({ ...options(preference), staleTime: 0 }).then(result => {
+        if (current !== generation.current) return;
+        emit({ preset: mode, weights, criteria: [...new Set(result.groups.flatMap(group =>
+          group.items.flatMap(item => item.breakdown.map(part => part.criterion))))].sort(),
+        evaluatedCount: result.evaluatedCount, rankedCount: result.rankedCount,
+        reviewCount: result.reviewCount, excludedCount: result.excludedCount });
+      }).catch(() => undefined);
     },
   };
 }

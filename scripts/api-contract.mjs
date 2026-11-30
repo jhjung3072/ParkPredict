@@ -15,6 +15,7 @@ const routes = [
   ["/api/v1/parking-lots/{id}", "get"], ["/api/v1/places/search", "get"], ["/api/v1/parking-lots/availability/query", "post"],
   ["/api/v1/parking-lots/fee-estimates/query", "post"], ["/api/v1/parking-lots/{id}/fee-estimates/series", "post"],
   ["/api/v1/parking-lots/recommendations/query", "post"],
+  ["/api/v1/analytics/events", "post", "202"],
 ];
 
 function ordered(value) {
@@ -33,8 +34,8 @@ async function snapshot() {
   const response = await fetch(new URL("/v3/api-docs", origin), { signal: AbortSignal.timeout(10_000), redirect: "error" });
   if (!response.ok) throw new Error(`OpenAPI HTTP ${response.status}`);
   const live = await response.json();
-  if (!live.openapi?.startsWith("3.1.") || !routes.every(([path, method]) => live.paths?.[path]?.[method]?.responses?.["200"])) {
-    throw new Error("OpenAPI 3.1 주차장 응답 계약 누락");
+  if (!live.openapi?.startsWith("3.1.") || !routes.every(([path, method, status = "200"]) => live.paths?.[path]?.[method]?.responses?.[status])) {
+    throw new Error("OpenAPI 3.1 응답 계약 누락");
   }
   const document = { openapi: live.openapi, info: { title: "ParkPredict Parking API", version: "1" },
     paths: Object.fromEntries(routes.map(([path]) => [path, live.paths[path]])), components: live.components };

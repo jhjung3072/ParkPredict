@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/analytics/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 탐색 행동 이벤트 발행
+         * @description Kafka 승인 확인 후에만 202를 반환합니다. 본문 최대 4096바이트.
+         */
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parking-lots": {
         parameters: {
             query?: never;
@@ -329,6 +349,92 @@ export interface components {
             criteria?: ("DISTANCE" | "FEE" | "AVAILABILITY")[];
             items?: components["schemas"]["RecommendationItem"][];
         };
+        InteractionAvailability: {
+            /** @enum {string} */
+            action: "INITIAL" | "REFRESH";
+            /** Format: int32 */
+            targetCount: number;
+        };
+        InteractionComparison: {
+            /** Format: int32 */
+            facilityCount: number;
+            parkingLotIds: string[];
+        };
+        InteractionEventInput: {
+            /** Format: uuid */
+            eventId: string;
+            /** @enum {string} */
+            eventType: "PARKING_SEARCHED" | "PARKING_SELECTED" | "AVAILABILITY_REQUESTED" | "FEE_ESTIMATED" | "RECOMMENDATION_EXECUTED" | "RECOMMENDATION_PRESET_CONFIRMED" | "COMPARISON_EXECUTED";
+            /** Format: date-time */
+            occurredAt: string;
+            payload: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            schemaVersion: number;
+        };
+        InteractionEventProblem: {
+            code?: string;
+            detail?: string;
+            fieldErrors?: components["schemas"]["FieldIssue"][];
+            /** Format: uri */
+            instance?: string;
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: int32 */
+            status?: number;
+            title?: string;
+            /** Format: uri */
+            type?: string;
+        };
+        InteractionFee: {
+            /** Format: int32 */
+            calculatedCount: number;
+            /** @enum {string} */
+            durationBand: "UP_TO_30_MIN" | "UP_TO_1_HOUR" | "UP_TO_2_HOURS" | "UP_TO_4_HOURS" | "OVER_4_HOURS";
+            /** Format: int32 */
+            targetCount: number;
+        };
+        InteractionPresetConfirmed: {
+            /** @enum {string} */
+            preset: "BALANCED" | "DISTANCE" | "FEE" | "AVAILABILITY" | "CUSTOM";
+            weights: components["schemas"]["InteractionWeights"];
+        };
+        InteractionRecommendation: {
+            criteria: ("DISTANCE" | "FEE" | "AVAILABILITY")[];
+            /** Format: int32 */
+            evaluatedCount: number;
+            /** Format: int32 */
+            excludedCount: number;
+            /** @enum {string} */
+            preset: "BALANCED" | "DISTANCE" | "FEE" | "AVAILABILITY" | "CUSTOM";
+            /** Format: int32 */
+            rankedCount: number;
+            /** Format: int32 */
+            reviewCount: number;
+            weights: components["schemas"]["InteractionWeights"];
+        };
+        InteractionSearch: {
+            filters: ("NAME" | "ADDRESS" | "OWNERSHIP" | "LOT_TYPE" | "FEE_TYPE" | "MIN_SPACES" | "VALID_LOCATION" | "ACCESSIBLE_PARKING")[];
+            /** @enum {string} */
+            mode: "BASIC" | "BOUNDS" | "RADIUS";
+            /** @enum {string} */
+            radiusBand?: "UP_TO_500_M" | "UP_TO_1_KM" | "UP_TO_3_KM" | "UP_TO_10_KM";
+            /** Format: int32 */
+            resultCount: number;
+        };
+        InteractionSelection: {
+            /** Format: uuid */
+            parkingLotId: string;
+            /** @enum {string} */
+            source: "LIST" | "MAP";
+        };
+        InteractionWeights: {
+            /** Format: int32 */
+            availability: number;
+            /** Format: int32 */
+            distance: number;
+            /** Format: int32 */
+            fee: number;
+        };
         Item: {
             accessibleParking?: boolean | null;
             /**
@@ -358,6 +464,7 @@ export interface components {
             /** Format: int32 */
             totalSpaces?: number | null;
         };
+        JsonNode: unknown;
         ParkingSearchResult: {
             items?: components["schemas"]["Item"][];
             nextCursor?: string | null;
@@ -418,6 +525,10 @@ export interface components {
             title?: string;
             /** Format: uri */
             type?: string;
+        };
+        Receipt: {
+            /** Format: uuid */
+            eventId?: string;
         };
         RecommendationDestination: {
             /** Format: double */
@@ -540,6 +651,64 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionEventInput"];
+            };
+        };
+        responses: {
+            /** @description 브로커 승인 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Receipt"];
+                };
+            };
+            /** @description 지원하지 않는 이벤트 계약 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InteractionEventProblem"];
+                };
+            };
+            /** @description 본문 크기 초과 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InteractionEventProblem"];
+                };
+            };
+            /** @description 지원하지 않는 콘텐츠 유형 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 기능 비활성, 처리 한도 또는 발행 결과 미확인 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InteractionEventProblem"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {

@@ -19,12 +19,12 @@
 | --- | --- |
 | 워크스페이스 | Node.js 24 LTS, pnpm 10, pnpm Workspace |
 | 웹 | Next.js 16 App Router, React 19, TypeScript, Turbopack, Tailwind CSS 4, ESLint |
-| API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, JUnit, Testcontainers |
-| 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8 |
+| API | Java 25 LTS, Spring Boot 4, Spring MVC, Actuator, Bean Validation, Spring Data JPA·Redis, Hibernate Spatial, Flyway, Spring Kafka, JUnit, Testcontainers |
+| 로컬 인프라 | Docker Compose V2, PostgreSQL 18, PostGIS 3.7, Redis 8, Kafka 4.4 |
 
 API는 OpenFeign Querydsl과 springdoc OpenAPI를 사용합니다. 웹 탐색은 shadcn/ui 기반 컴포넌트, Lucide, TanStack Query, Zustand, Zod, MapLibre GL JS, Kakao Maps Web SDK와 TanStack Virtual을 사용합니다. [기술 적용 현황](docs/architecture/overview.md#기술-적용-현황)
 
-Apache Kafka는 주차장 탐색 이벤트 분석을 위해 구현과 통합 검증까지 완료해야 하는 필수 후속 기능입니다. 로컬 수동 Import는 PostgreSQL·PostGIS에서 독립적으로 실행합니다. [개발 로드맵](docs/engineering/roadmap.md)
+Apache Kafka는 명시적인 주차장 탐색 행동을 받아 PostgreSQL 분석 원본을 생성합니다. 로컬 수동 Import는 PostgreSQL·PostGIS에서 독립적으로 실행합니다. [Kafka 운영 절차](docs/engineering/kafka-interaction-events.md)
 
 ## 모노레포 구조
 
@@ -45,7 +45,7 @@ ParkPredict/
 │   ├── adr/
 │   └── api/
 ├── scripts/                 # 개발 및 검증 스크립트
-├── compose.yaml             # 로컬 PostgreSQL·PostGIS와 Redis
+├── compose.yaml             # 로컬 PostgreSQL·PostGIS, Redis, Kafka
 ├── tests/
 │   └── e2e/
 └── .github/
@@ -136,7 +136,7 @@ pnpm typecheck:web
 
 Chromium은 `pnpm --filter web exec playwright install chromium`으로 설치합니다. `pnpm test:e2e`는 테스트 전용 개발 서버를 시작합니다. 이미 실행 중인 웹에 연결하려면 `PARKPREDICT_E2E_URL`을 설정합니다. 실제 데이터 검증은 DB와 양쪽 앱을 실행한 뒤, 기본 웹 주소가 다르면 `PARKPREDICT_WEB_URL`을 설정하고 `pnpm test:e2e:live`를 실행합니다. [검증 기준](docs/engineering/quality-gates.md)
 
-API 테스트는 Docker Engine으로 독립 PostgreSQL·PostGIS 및 Redis를 시작합니다. GitHub Actions는 Linux에서 전체 Gate와 합성 E2E를 실행합니다.
+API 테스트는 Docker Engine으로 독립 PostgreSQL·PostGIS, Redis 및 Kafka를 시작합니다. GitHub Actions는 Linux에서 전체 Gate와 합성 E2E를 실행합니다.
 
 ## AI Harness Engineering
 

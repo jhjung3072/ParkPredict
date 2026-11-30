@@ -10,9 +10,16 @@ spring:
       password: ${REDIS_PASSWORD}
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
   endpoint:
     health:
       show-components: always
+parkpredict:
+  analytics:
+    enabled: ${PARKPREDICT_ANALYTICS_ENABLED:true}
 
 logging:
   level:

@@ -7,8 +7,8 @@ ParkPredict는 **실시간 주차 정보 및 맞춤형 주차장 추천 플랫�
 | 구분 | 현재 저장소에 적용 | 기능 단계에서 적용 예정 |
 | --- | --- | --- |
 | 웹 | Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5, Tailwind CSS 4.3.3, Turbopack, shadcn/ui 기반 UI, TanStack Query, Zustand, Zod, 타입 안전한 OpenAPI Client, MapLibre GL JS, OpenFreeMap, Kakao Maps JavaScript SDK, TanStack Virtual, 추천 지도 레이어 | 탐색 분석 화면 |
-| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI | Spring Kafka 이벤트 분석 |
-| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Docker Compose, GitHub Actions 정의 | Kafka KRaft 로컬 구성과 Testcontainers 통합 검증 |
+| API | Java 25, Spring Boot 4.2.0, Spring MVC, Bean Validation, Actuator, Spring Data JPA, Hibernate Spatial, Flyway, Spring Data Redis·Lettuce, Gradle Wrapper 9.9.2, Querydsl JPA, springdoc OpenAPI, Spring Kafka 4.2.0 | 탐색 분석 집계 |
+| 인프라 | PostgreSQL 18.7·PostGIS 3.7.0, Redis 8.12.0, Kafka 4.4.0 단일 KRaft 브로커, Docker Compose, GitHub Actions 정의 | 운영 관측 확장 |
 | 테스트·개발 | JUnit, Testcontainers, Vitest, React Testing Library, MSW, Playwright·axe, Node.js 24, pnpm 10.33.4, AI Harness, Agent Skills, Spec Kit 1.4.5, MCP 설정 | 지도 인터랙션 검증 |
 
 현재 전국 기본정보 수동 Import, 공간 검색·시설 상세, 벡터 관제 지도와 카카오 목적지 검색, 명시적 현황·캐시, 전국 시간제 예상 요금·운영 시간과 설명 가능한 추천·비교를 제공합니다. [프론트엔드](frontend.md) · [수동 Import와 현황](data-ingestion.md) · [API 계약](../api/overview.md)
@@ -36,7 +36,7 @@ flowchart LR
 4. 추천은 거리, 예상 요금, 예정 구간 운영 여부와 요청 시점의 관측을 조합합니다. 사용자에게 관측과 계산의 기준 시각을 각각 표시합니다.
 5. 개발자가 명시적으로 실행하는 Import는 사용자 검색과 독립적으로 시작하고, 전체 범위 검사 후 결과를 반영한 뒤 종료합니다.
 
-후속 기능은 검색·상세 조회·추천 클릭과 검색 조건에서 생긴 이벤트를 Apache Kafka로 처리합니다. 이벤트 분석은 필수 개발 범위이며 사용자 응답과 수동 Import는 브로커와 독립적입니다. [개발 로드맵](../engineering/roadmap.md)
+분석 API는 명시적인 탐색 행동을 Kafka에 발행하고, 소비자는 승인된 이벤트를 PostgreSQL에 멱등 저장합니다. 핵심 사용자 응답과 수동 Import는 이 처리 흐름과 독립적입니다. [Kafka ADR](../adr/0014-kafka-interaction-events.md)
 
 현재 범위에서 제외하는 기술과 기능은 상시 서버·전용 워커, Scheduler, Spring Batch, SSE 및 과거 주차 현황 저장·예측입니다. 서비스에는 AI나 LLM을 사용하지 않습니다. [운영 모델 ADR](../adr/0005-on-demand-parking-data.md)
 

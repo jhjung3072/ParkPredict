@@ -1,14 +1,14 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ChevronRight, CircleAlert, Database, List, Map as MapIcon, MapPin, PanelLeftClose, PanelLeftOpen,
   PanelRightClose, PanelRightOpen, SearchX, SquareParking, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
-import { emptyFees, feeTermsKey, readFeeTerms, type FeeTerms } from "@/entities/parking-lot/pricing";
+import { emptyFees, readFeeTerms, type FeeTerms } from "@/entities/parking-lot/pricing";
 import { emptyAvailability } from "@/entities/parking-lot/availability";
 import { emptyMapLabels, type RecommendationInput } from "@/entities/parking-lot/recommendation";
 import { criteriaSearch, lotPoint, parseCriteria, type Bounds, type Criteria, type Spatial } from "@/entities/parking-lot/search";
@@ -20,6 +20,7 @@ import { FeePlanner } from "@/features/parking-pricing/fee-planner";
 import { useParkingPricing } from "@/features/parking-pricing/use-parking-pricing";
 import { useParkingRecommendation } from "@/features/parking-recommendation/use-parking-recommendation";
 import { ThemeSwitch } from "@/features/theme-switch/theme-switch";
+import { startInteraction } from "@/shared/api/interaction-events";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen";
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tooltip";
@@ -36,6 +37,16 @@ const MapShell = dynamic(() => import("./map-shell").then((module) => module.Map
 
 type Radius = Extract<Spatial, { mode: "radius" }>;
 type TemporaryDestination = { id: string; name: string; spatial: Radius };
+const analyticsFilters = [["name", "NAME"], ["address", "ADDRESS"], ["ownership", "OWNERSHIP"],
+  ["lotType", "LOT_TYPE"], ["feeType", "FEE_TYPE"], ["minSpaces", "MIN_SPACES"],
+  ["validLocation", "VALID_LOCATION"], ["accessibleParking", "ACCESSIBLE_PARKING"]] as const;
+
+function radiusBand(meters: number) {
+  if (meters <= 500) return "UP_TO_500_M";
+  if (meters <= 1000) return "UP_TO_1_KM";
+  if (meters <= 3000) return "UP_TO_3_KM";
+  return "UP_TO_10_KM";
+}
 
 function publicSearch(criteria: Criteria, fees?: FeeTerms) {
   const search = new URLSearchParams(criteriaSearch(criteria));
@@ -58,6 +69,8 @@ export function Workspace() {
   const [destination, setDestination] = useState<TemporaryDestination>();
   const instanceId = useId();
   const selectionSequence = useRef(0);
+  const stopTrackingSearch = useRef<() => void>(() => {});
+  const cancelSearchTracking = useCallback(() => stopTrackingSearch.current(), []);
   const criteria = destination ? { ...publicCriteria, spatial: destination.spatial, sort: undefined } : publicCriteria;
   const scope = JSON.stringify(parkingKeys.list(criteria, destination?.id));
   const wide = useWideScreen();
@@ -156,10 +169,16 @@ export function Workspace() {
   }, [leftOpen, toggle, setFull, setMobileView, wide]);
 
   useEffect(() => {
-    function restorePublicSearch() { setDestination(undefined); setCamera(null); select(null); }
+    function restorePublicSearch() {
+      cancelSearchTracking();
+      setDestination(undefined); setCamera(null); select(null);
+    }
     window.addEventListener("popstate", restorePublicSearch);
-    return () => window.removeEventListener("popstate", restorePublicSearch);
-  }, [select]);
+    return () => {
+      cancelSearchTracking();
+      window.removeEventListener("popstate", restorePublicSearch);
+    };
+  }, [cancelSearchTracking, select]);
 
   useEffect(() => {
     if (legacyRadius) window.history.replaceState(null, "", canonicalUrl ? `?${canonicalUrl}` : window.location.pathname);
@@ -170,23 +189,61 @@ export function Workspace() {
   }
 
   function resetSelection(focusSearch: boolean) {
+    pricing.cancelIntent();
     select(null);
     setCamera(null);
     scroll.current?.scrollTo({ top: 0 });
     if (focusSearch) requestAnimationFrame(() => document.getElementById("parking-search")?.focus({ preventScroll: true }));
   }
 
+  function confirmSearch(next: Criteria, temporary?: string) {
+    cancelSearchTracking();
+    const emit = startInteraction("PARKING_SEARCHED");
+    const spatial = next.spatial;
+    const { queryKey } = listOptions(next, temporary);
+    const send = (resultCount: number) => {
+      emit({
+        mode: spatial?.mode === "radius" ? "RADIUS" : spatial?.mode === "bbox" ? "BOUNDS" : "BASIC",
+        ...(spatial?.mode === "radius" ? { radiusBand: radiusBand(spatial.radiusM) } : {}),
+        filters: analyticsFilters.flatMap(([key, filter]) => next[key] === undefined ? [] : [filter]),
+        resultCount,
+      });
+    };
+    const cached = queryClient.getQueryData(queryKey);
+    if (cached) {
+      send(cached.pages[0]?.items.length ?? 0);
+      return;
+    }
+    const committedKey = hashKey(queryKey);
+    const unsubscribe = queryClient.getQueryCache().subscribe(event => {
+      if (event.type !== "updated" || event.query.queryHash !== committedKey) return;
+      if (event.action.type === "error") cancelSearchTracking();
+      if (event.action.type !== "success") return;
+      cancelSearchTracking();
+      const data = queryClient.getQueryData(queryKey);
+      if (data) send(data.pages[0]?.items.length ?? 0);
+    });
+    const deadline = window.setTimeout(cancelSearchTracking, 20_000);
+    stopTrackingSearch.current = () => {
+      unsubscribe();
+      window.clearTimeout(deadline);
+      stopTrackingSearch.current = () => {};
+    };
+  }
+
   function apply(next: Criteria, focusSearch = true) {
     const radius = next.spatial?.mode === "radius" ? next.spatial : undefined;
     if (destination && radius && radius.latitude === destination.spatial.latitude && radius.longitude === destination.spatial.longitude) {
       const search = publicSearch({ ...next, spatial: undefined, sort: undefined }, feeTerms);
-      if (search === params.toString() && radius.radiusM === destination.spatial.radiusM) return;
-      if (radius.radiusM !== destination.spatial.radiusM) {
-        setDestination({ ...destination, spatial: radius, id: `${instanceId}:${++selectionSequence.current}` });
-      }
+      const changedRadius = radius.radiusM !== destination.spatial.radiusM;
+      const id = changedRadius ? `${instanceId}:${++selectionSequence.current}` : destination.id;
+      confirmSearch(next, id);
+      if (search === params.toString() && !changedRadius) return;
+      if (changedRadius) setDestination({ ...destination, spatial: radius, id });
       setSearchUrl(search);
     } else {
       const search = publicSearch(next, feeTerms);
+      confirmSearch(next);
       if (!destination && search === params.toString()) return;
       setDestination(undefined);
       setSearchUrl(search);
@@ -201,6 +258,7 @@ export function Workspace() {
     const row = rows.find((lot) => lot.id === id);
     const point = row && lotPoint(row);
     setCamera(point ? { point, scope } : null);
+    startInteraction("PARKING_SELECTED")({ parkingLotId: id, source: "LIST" });
   }
 
   function chooseMarker(id: string) {
@@ -212,12 +270,15 @@ export function Workspace() {
     select({ id, scope });
     setSheetOpen(!wide);
     requestAnimationFrame(() => resultList.current?.scrollToId(id));
+    startInteraction("PARKING_SELECTED")({ parkingLotId: id, source: "MAP" });
   }
 
   function chooseDestination(place: Place) {
     const { longitude, latitude } = place;
-    setDestination({ id: `${instanceId}:${++selectionSequence.current}`, name: place.name,
-      spatial: { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 } });
+    const id = `${instanceId}:${++selectionSequence.current}`;
+    const spatial: Radius = { mode: "radius", longitude, latitude, radiusM: radius?.radiusM ?? 500 };
+    setDestination({ id, name: place.name, spatial });
+    confirmSearch({ ...criteria, spatial, sort: undefined }, id);
     setSearchUrl(publicSearch({ ...criteria, spatial: undefined, sort: undefined }, feeTerms));
     resetSelection(false);
   }
@@ -271,10 +332,15 @@ export function Workspace() {
         <FeePlanner terms={feeTerms} pending={pricing.loading} failed={pricing.failed} total={rows.length} limit={pricing.count}
           onCommit={(terms) => {
             setMapDisplay("fee");
-            if (feeTermsKey(terms) === feeTermsKey(feeTerms)) pricing.retry();
-            else setSearchUrl(publicSearch(publicCriteria, terms));
+            pricing.confirm(terms);
+            setSearchUrl(publicSearch(publicCriteria, terms));
           }}
-          onClear={() => { if (display === "fee") setMapDisplay("base"); setSortByFee(false); setSearchUrl(publicSearch(publicCriteria)); }}
+          onClear={() => {
+            pricing.cancelIntent();
+            if (display === "fee") setMapDisplay("base");
+            setSortByFee(false);
+            setSearchUrl(publicSearch(publicCriteria));
+          }}
           onRetry={pricing.retry} />
       </div>
       <div className="recommend-toolbar">
@@ -284,7 +350,9 @@ export function Workspace() {
             : recommendation.requiresRefresh ? "추천에 반영한 현황의 유효 시간이 지났습니다. 다시 실행하세요."
             : recommendation.changedScope ? "검색 범위 또는 주차 예정 조건이 바뀌었습니다. 추천을 다시 실행하세요." : undefined}
           onRun={value => { recommendation.run(value); setMapDisplay("recommendation"); }} />
-        <Comparison values={comparisons} terms={feeTerms} onRemove={id => toggleComparison(scope, id)} onClear={clearComparison} />
+        <Comparison values={comparisons} terms={feeTerms}
+          onOpen={() => startInteraction("COMPARISON_EXECUTED")({ parkingLotIds: comparisonIds, facilityCount: comparisonIds.length })}
+          onRemove={id => toggleComparison(scope, id)} onClear={clearComparison} />
       </div>
       <nav className="mobile-tabs" aria-label="탐색 보기">
         <Button variant="ghost" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List size={16} />목록</Button>

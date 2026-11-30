@@ -49,6 +49,12 @@ function evaluation({ ids, radiusMeters, mode: chosen, arrivalAt, durationMinute
 
 test("가중치 입력은 명시 실행까지 대기하고 순위·두 지도·세 시설 비교를 동기화한다", async ({ page }) => {
   await setup(page);
+  const events: string[] = [];
+  await page.route("**/api/v1/analytics/events", route => {
+    const { eventId, eventType } = route.request().postDataJSON();
+    events.push(eventType);
+    return route.fulfill({ status: 202, json: { eventId } });
+  });
   let calls = 0;
   await page.route(route, r => {
     calls++;
@@ -59,8 +65,9 @@ test("가중치 입력은 명시 실행까지 대기하고 순위·두 지도·�
   await page.keyboard.press("Enter");
   await mode(page).selectOption("CUSTOM");
   const slider = page.getByRole("slider", { name: "접근성 가중치" });
-  for (let i = 0; i < 20; i++) await slider.press("ArrowRight");
+  for (let i = 0; i < 30; i++) await slider.press("ArrowRight");
   expect(calls).toBe(0);
+  expect(events).toHaveLength(0);
   await run(page).click();
   await expect(open(page)).toBeFocused();
   await expect(page.locator(".parking-row").first()).toContainText("추천 시설 1");
@@ -94,6 +101,10 @@ test("가중치 입력은 명시 실행까지 대기하고 순위·두 지도·�
   await dialog.getByRole("button", { name: "비교 초기화" }).click();
   await dialog.getByRole("button", { name: "비교 닫기" }).click();
   await expect(page.getByRole("button", { name: "시설 비교 0/3" })).toBeDisabled();
+  await expect.poll(() => [...events].sort()).toEqual([
+    "COMPARISON_EXECUTED", "PARKING_SELECTED", "RECOMMENDATION_EXECUTED", "RECOMMENDATION_EXECUTED",
+    "RECOMMENDATION_PRESET_CONFIRMED", "RECOMMENDATION_PRESET_CONFIRMED",
+  ]);
 });
 
 test("선호 재확정 시 이전 추천 요청을 취소한다", async ({ page }) => {

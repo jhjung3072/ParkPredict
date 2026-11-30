@@ -25,6 +25,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6.4.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      - name: Verify web, API with Kafka/PostgreSQL Testcontainers, and harness
+        run: pnpm verify
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: pnpm test:e2e

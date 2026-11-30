@@ -31,4 +31,10 @@ const redis = check("redis", `
   redis-cli --raw info server | grep '^redis_version:'
   echo 'Authenticated Redis PING: PONG'
 `);
-process.exitCode = postgres && redis ? 0 : 1;
+const kafka = check("kafka", `
+  for topic in parkpredict.interaction-events.v1 parkpredict.interaction-events.v1.DLT; do
+    description=$(/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --describe --topic "$topic")
+    printf '%s\n' "$description" | grep -E 'PartitionCount:[[:space:]]*3.*ReplicationFactor:[[:space:]]*1'
+  done
+`);
+process.exitCode = postgres && redis && kafka ? 0 : 1;

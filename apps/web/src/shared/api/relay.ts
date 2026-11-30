@@ -5,7 +5,7 @@ export function response(status: number, code: string) {
     { status, headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" } });
 }
 
-export async function relay(request: NextRequest, path: string, body?: string) {
+export async function relay(request: NextRequest, path: string, body?: string, timeoutMs = body === undefined ? 8_000 : 16_000) {
   try {
     const origin = new URL(process.env.PARKPREDICT_API_ORIGIN ?? "http://127.0.0.1:8080");
     if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password
@@ -13,7 +13,7 @@ export async function relay(request: NextRequest, path: string, body?: string) {
 
     const target = new URL(path, origin);
     if (body === undefined) target.search = request.nextUrl.search;
-    const timeout = AbortSignal.timeout(body === undefined ? 8_000 : 16_000);
+    const timeout = AbortSignal.timeout(timeoutMs);
     const upstream = await fetch(target, { cache: "no-store", redirect: "error",
       method: body === undefined ? "GET" : "POST", body,
       headers: { Accept: "application/json, application/problem+json",
@@ -30,4 +30,32 @@ export async function relay(request: NextRequest, path: string, body?: string) {
     return error instanceof Error && error.name === "TimeoutError"
       ? response(504, "UPSTREAM_TIMEOUT") : response(502, "UPSTREAM_UNAVAILABLE");
   }
+}
+
+export async function relayJson(request: NextRequest, path: string, maxBytes: number, timeoutMs?: number) {
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return response(415, "INVALID_REQUEST");
+  }
+  if (Number(request.headers.get("content-length")) > maxBytes) return response(413, "INVALID_REQUEST");
+  const reader = request.body?.getReader();
+  if (!reader) return response(400, "INVALID_REQUEST");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let size = 0;
+  let body = "";
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        return response(413, "INVALID_REQUEST");
+      }
+      body += decoder.decode(part.value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch {
+    return response(400, "INVALID_REQUEST");
+  }
+  return relay(request, path, body, timeoutMs);
 }

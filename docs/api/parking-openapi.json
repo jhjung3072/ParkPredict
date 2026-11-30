@@ -545,6 +545,380 @@
         },
         "type": "object"
       },
+      "InteractionAvailability": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "INITIAL",
+              "REFRESH"
+            ],
+            "type": "string"
+          },
+          "targetCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "targetCount"
+        ],
+        "type": "object"
+      },
+      "InteractionComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "facilityCount": {
+            "format": "int32",
+            "maximum": 3,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "parkingLotIds": {
+            "items": {
+              "pattern": "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "facilityCount",
+          "parkingLotIds"
+        ],
+        "type": "object"
+      },
+      "InteractionEventInput": {
+        "additionalProperties": false,
+        "properties": {
+          "eventId": {
+            "format": "uuid",
+            "pattern": "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+            "type": "string"
+          },
+          "eventType": {
+            "enum": [
+              "PARKING_SEARCHED",
+              "PARKING_SELECTED",
+              "AVAILABILITY_REQUESTED",
+              "FEE_ESTIMATED",
+              "RECOMMENDATION_EXECUTED",
+              "RECOMMENDATION_PRESET_CONFIRMED",
+              "COMPARISON_EXECUTED"
+            ],
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonNode",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InteractionSearch"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionSelection"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionAvailability"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionFee"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionRecommendation"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionPresetConfirmed"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionComparison"
+              }
+            ]
+          },
+          "schemaVersion": {
+            "format": "int32",
+            "maximum": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eventId",
+          "eventType",
+          "occurredAt",
+          "payload",
+          "schemaVersion"
+        ],
+        "type": "object"
+      },
+      "InteractionEventProblem": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIssue"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "format": "uri",
+            "type": "string"
+          },
+          "requestId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InteractionFee": {
+        "additionalProperties": false,
+        "properties": {
+          "calculatedCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "durationBand": {
+            "enum": [
+              "UP_TO_30_MIN",
+              "UP_TO_1_HOUR",
+              "UP_TO_2_HOURS",
+              "UP_TO_4_HOURS",
+              "OVER_4_HOURS"
+            ],
+            "type": "string"
+          },
+          "targetCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calculatedCount",
+          "durationBand",
+          "targetCount"
+        ],
+        "type": "object"
+      },
+      "InteractionPresetConfirmed": {
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "enum": [
+              "BALANCED",
+              "DISTANCE",
+              "FEE",
+              "AVAILABILITY",
+              "CUSTOM"
+            ],
+            "type": "string"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/InteractionWeights"
+          }
+        },
+        "required": [
+          "preset",
+          "weights"
+        ],
+        "type": "object"
+      },
+      "InteractionRecommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "items": {
+              "enum": [
+                "DISTANCE",
+                "FEE",
+                "AVAILABILITY"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 0,
+            "type": "array"
+          },
+          "evaluatedCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "excludedCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "preset": {
+            "enum": [
+              "BALANCED",
+              "DISTANCE",
+              "FEE",
+              "AVAILABILITY",
+              "CUSTOM"
+            ],
+            "type": "string"
+          },
+          "rankedCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reviewCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/InteractionWeights"
+          }
+        },
+        "required": [
+          "criteria",
+          "evaluatedCount",
+          "excludedCount",
+          "preset",
+          "rankedCount",
+          "reviewCount",
+          "weights"
+        ],
+        "type": "object"
+      },
+      "InteractionSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "items": {
+              "enum": [
+                "NAME",
+                "ADDRESS",
+                "OWNERSHIP",
+                "LOT_TYPE",
+                "FEE_TYPE",
+                "MIN_SPACES",
+                "VALID_LOCATION",
+                "ACCESSIBLE_PARKING"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 0,
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "BASIC",
+              "BOUNDS",
+              "RADIUS"
+            ],
+            "type": "string"
+          },
+          "radiusBand": {
+            "enum": [
+              "UP_TO_500_M",
+              "UP_TO_1_KM",
+              "UP_TO_3_KM",
+              "UP_TO_10_KM"
+            ],
+            "type": "string"
+          },
+          "resultCount": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filters",
+          "mode",
+          "resultCount"
+        ],
+        "type": "object"
+      },
+      "InteractionSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "parkingLotId": {
+            "format": "uuid",
+            "pattern": "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "LIST",
+              "MAP"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "parkingLotId",
+          "source"
+        ],
+        "type": "object"
+      },
+      "InteractionWeights": {
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "distance": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fee": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "availability",
+          "distance",
+          "fee"
+        ],
+        "type": "object"
+      },
       "Item": {
         "properties": {
           "accessibleParking": {
@@ -627,6 +1001,7 @@
         },
         "type": "object"
       },
+      "JsonNode": {},
       "ParkingSearchResult": {
         "properties": {
           "items": {
@@ -778,6 +1153,15 @@
           },
           "type": {
             "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Receipt": {
+        "properties": {
+          "eventId": {
+            "format": "uuid",
             "type": "string"
           }
         },
@@ -1154,6 +1538,71 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytics/events": {
+      "post": {
+        "description": "Kafka 승인 확인 후에만 202를 반환합니다. 본문 최대 4096바이트.",
+        "operationId": "publish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractionEventInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "브로커 승인"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionEventProblem"
+                }
+              }
+            },
+            "description": "지원하지 않는 이벤트 계약"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionEventProblem"
+                }
+              }
+            },
+            "description": "본문 크기 초과"
+          },
+          "415": {
+            "description": "지원하지 않는 콘텐츠 유형"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionEventProblem"
+                }
+              }
+            },
+            "description": "기능 비활성, 처리 한도 또는 발행 결과 미확인"
+          }
+        },
+        "summary": "탐색 행동 이벤트 발행",
+        "tags": [
+          "interaction-event-controller"
+        ]
+      }
+    },
     "/api/v1/parking-lots": {
       "get": {
         "description": "mode는 list, bbox, radius 중 하나입니다.",

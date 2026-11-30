@@ -13,11 +13,13 @@ API 테스트가 포함되는 `pnpm test:api`, `pnpm build:api`, `pnpm verify:fa
 | `pnpm test:harness` | Node.js 내장 테스트 러너로 검증 실행기와 아키텍처 규칙 확인 |
 | `pnpm verify` | 아키텍처 → 웹 검증과 빌드 → Gradle `build` → Harness 자체 테스트 |
 | `pnpm test:e2e` | Chromium에서 합성 응답의 검색·오류·테마·리사이징·접근성 검증 |
-| `pnpm test:e2e:live` |로컬 개발 데이터의 웹·Spring Boot 조회 Smoke |
+| `pnpm test:e2e:live` | 로컬 실제 카탈로그 스모크와 선택 실행되는 격리 스택 Kafka 검증 |
 
 기본 Playwright는 준비·클러스터·반경·리사이즈를 테스트 SDK로 검증합니다. 실제 PostGIS 스모크와 카카오 인증 스모크는 별도입니다. 라이브 카카오 호출 전에 웹 도메인과 앱 무료 쿼터를 확인합니다. [지도 검증 절차](../../specs/004-interactive-parking-map/quickstart.md)
 
 서울 현황 회귀는 PostgreSQL·Redis Testcontainers와 모의 서울 HTTP를 사용하는 JUnit, 합성 Playwright 검증에 포함됩니다. 두 독립 API 프로세스의 부하 비교는 `apps/api`에서 Gradle Wrapper의 `benchmarkAvailability`로 실행하며 개인 측정 기록은 로컬 Git 제외 경로에 저장됩니다. [현황 검증](../../specs/006-realtime-parking-availability/quickstart.md)
+
+Kafka 통합 검증은 별도 Kafka·PostgreSQL·Redis Testcontainers를 사용하며 `pnpm verify`와 CI의 Gradle 테스트에 포함됩니다. 브라우저의 실제 발행과 브로커 중단·복구는 격리 Compose 스택에서 실행합니다. [Kafka 확인 절차](kafka-interaction-events.md)
 
 검증 실행기는 기존 pnpm 스크립트를 순차 실행하고 명령, 출력, 소요 시간과 `PASS`, `FAIL`, `SKIPPED`를 표시합니다. 첫 실패 후 해당 프로필의 남은 단계는 `SKIPPED`로 기록되며 전체 종료 코드는 0이 아닙니다. 프로필에 포함된 모든 단계가 성공하면 0을 반환합니다. 전체 검증에서 Gradle `test`는 `build`에 포함되며, 웹 Typecheck와 Next.js 빌드는 각각 기존 명령을 사용합니다. Next.js가 빌드 중 내부에서 수행하는 타입 검사도 적용됩니다.
 

@@ -11,6 +11,8 @@ import { feeSummary, formatKorea, operatingLabels, won, type FeeTerms } from "@/
 
 const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
 const numeric = (value: number | null | undefined, unit: string) => value == null ? "미확인" : `${number.format(value)}${unit}`;
+const presetWeights = { BALANCED: defaultWeights, DISTANCE: { distance: 100, fee: 0, availability: 0 },
+  FEE: { distance: 0, fee: 100, availability: 0 }, AVAILABILITY: { distance: 0, fee: 0, availability: 100 } };
 
 export function RecommendationControls({ enabled, hasRadius, hasTerms, preference, result, pending, notice, onRun }: {
   enabled: boolean; hasRadius: boolean; hasTerms: boolean; preference?: Preference; result?: Recommendation;
@@ -50,7 +52,10 @@ export function RecommendationControls({ enabled, hasRadius, hasTerms, preferenc
       {mode === "CUSTOM" && total === 0 ? <p role="status">가중치 하나 이상을 올려 주세요.</p> : null}
       {!enabled ? <p>목적지 반경, 주차 예정 조건, 검색 결과가 필요합니다.</p> : null}
       <div className="recommend-actions"><Button size="small" onClick={() => { setMode("BALANCED"); setWeights(defaultWeights); }}>가중치 초기화</Button>
-        <Button size="small" variant="solid" disabled={!valid} onClick={() => { onRun({ mode, weights }); close(); }}>추천 실행</Button></div>
+        <Button size="small" variant="solid" disabled={!valid} onClick={() => {
+          onRun({ mode, weights: mode === "CUSTOM" ? weights : presetWeights[mode] });
+          close();
+        }}>추천 실행</Button></div>
     </div>
   </section>;
 }
@@ -94,11 +99,13 @@ const metrics = [
   { label: "점유율", value: (r: RecommendationItem) => r.availability?.occupancyRate == null ? null : r.availability.occupancyRate * 100, unit: "%" },
 ] as const;
 
-export function Comparison({ values, terms, onRemove, onClear }: {
-  values: RankedItem[]; terms?: FeeTerms; onRemove: (id: string) => void; onClear: () => void;
+export function Comparison({ values, terms, onOpen, onRemove, onClear }: {
+  values: RankedItem[]; terms?: FeeTerms; onOpen: () => void; onRemove: (id: string) => void; onClear: () => void;
 }) {
   return <Dialog.Root>
-    <Dialog.Trigger asChild><Button size="small" disabled={values.length < 2}><Equal size={15} aria-hidden="true" />시설 비교 {values.length}/3</Button></Dialog.Trigger>
+    <Dialog.Trigger asChild><Button size="small" disabled={values.length < 2} onClick={onOpen}>
+      <Equal size={15} aria-hidden="true" />시설 비교 {values.length}/3
+    </Button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="sheet-overlay" /><Dialog.Content className="compare-dialog">
       <header><Dialog.Title>주차장 비교</Dialog.Title><Dialog.Close asChild><Button aria-label="비교 닫기" variant="ghost" size="icon"><X /></Button></Dialog.Close></header>
       <Dialog.Description>{terms ? feeSummary(terms) : "주차 예정 조건을 확정하세요."} · 현재 관측은 도착 시점과 별개입니다.</Dialog.Description>
