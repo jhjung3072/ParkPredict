@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { GPUInitializationError, Map as VectorMap, setWorkerUrl, type FitBoundsOptions, type MapMouseEvent,
+import { GPUInitializationError, Map as VectorMap, type FitBoundsOptions, type MapMouseEvent,
   type MapSourceDataEvent, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/shared/lib/maplibre-worker";
 import { validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/search";
 import { reducedMotion, roundBounds, sameBounds, spatialSignature, start, type EngineProps, type VectorStyle } from "./map-engine";
 import { lngLat, radiusRing } from "./vector-geojson";
 import { buildingHeight, cluster, parkingHitLayers, selectionPoint, vectorLayers } from "./vector-layers";
 import { feeLayers } from "./vector-fees";
 import { recommendationLayer } from "./vector-recommendation";
-
-setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
 type Runtime = {
   map: VectorMap;

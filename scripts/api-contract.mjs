@@ -16,6 +16,7 @@ const routes = [
   ["/api/v1/parking-lots/fee-estimates/query", "post"], ["/api/v1/parking-lots/{id}/fee-estimates/series", "post"],
   ["/api/v1/parking-lots/recommendations/query", "post"],
   ["/api/v1/analytics/events", "post", "202"],
+  ["/api/v1/analytics/dashboard", "get"], ["/api/v1/analytics/map", "get"],
 ];
 
 function ordered(value) {

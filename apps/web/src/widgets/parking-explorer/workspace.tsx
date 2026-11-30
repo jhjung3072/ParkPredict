@@ -6,6 +6,7 @@ import { Activity, ChevronRight, CircleAlert, Database, List, Map as MapIcon, Ma
   PanelRightClose, PanelRightOpen, SearchX, SquareParking, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { detailOptions, errorMessage, listOptions, parkingKeys, ParkingRequestError } from "@/entities/parking-lot/api";
 import { emptyFees, readFeeTerms, type FeeTerms } from "@/entities/parking-lot/pricing";
@@ -311,6 +312,9 @@ export function Workspace() {
       <div className="brand"><span className="brand-mark" aria-hidden="true">P</span><strong>Park<span>Predict</span></strong></div>
       <span className="topbar-divider" /><span className="topbar-location"><ChevronRight size={13} />주차장 탐색</span>
       <div className="topbar-actions">
+        <Link className="analytics-entry" href="/analytics" aria-label="탐색 분석">
+          <Activity size={17} aria-hidden="true" /><span>탐색 분석</span>
+        </Link>
         <span className="connection" data-state={list.isPending ? "pending" : list.isError && !rows.length ? "error" : "ready"}>
           <span className="status-dot" />{status}</span>
         <ThemeSwitch />

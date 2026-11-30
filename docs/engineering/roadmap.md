@@ -8,7 +8,7 @@
    - STEP 11. 실제 카탈로그에서 예상 시간제 요금을 계산하고 지도·목록·상세·그래프에 표시합니다. [요금 명세](../../specs/007-parking-fee-estimation/spec.md)
    - STEP 12. 예상 비용·거리·운영 여부·검증된 최신 현황을 활용하는 추천과 최대 3개 시설 비교를 제공합니다. [추천 명세](../../specs/009-parking-recommendation/spec.md)
 4. STEP 13에서 Apache Kafka로 검색·선택·현황·요금·추천 실행·프리셋 확정·비교를 기록합니다. [이벤트 명세](../../specs/010-kafka-interaction-events/spec.md)
-5. STEP 14는 탐색 이벤트와 PostGIS 시설 좌표를 이용해 이용 현황을 집계하고 시각화합니다.
+5. STEP 14는 탐색 이벤트와 PostGIS 시설 좌표를 이용해 탐색 행동을 집계하고 지도에 표시합니다. [탐색 활동 분석](exploration-analytics.md)
 
 ## Apache Kafka 완료 조건
 

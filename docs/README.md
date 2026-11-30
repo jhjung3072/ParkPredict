@@ -20,6 +20,7 @@
 | 예상 주차 요금과 운영 시간 | [요금 명세](../specs/007-parking-fee-estimation/spec.md), [REST 계약](../specs/007-parking-fee-estimation/contracts/fees.md), [요금 ADR](adr/0011-parking-fee-estimation.md) |
 | 설명 가능한 추천과 비교 | [추천 명세](../specs/009-parking-recommendation/spec.md), [REST 계약](../specs/009-parking-recommendation/contracts/recommendations.md), [추천 ADR](adr/0013-explainable-parking-recommendation.md) |
 | Kafka 탐색 행동 기록 | [명세](../specs/010-kafka-interaction-events/spec.md), [운영 절차](engineering/kafka-interaction-events.md), [이벤트 ADR](adr/0014-kafka-interaction-events.md) |
+| 지도 기반 탐색 활동 분석 | [명세](../specs/011-exploration-analytics/spec.md), [재현 및 집계 기준](engineering/exploration-analytics.md), [분석 ADR](adr/0015-exploration-analytics.md) |
 | 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [기본 탐색](../specs/003-frontend-foundation/spec.md), [지도 탐색](../specs/004-interactive-parking-map/spec.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |

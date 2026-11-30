@@ -8,6 +8,7 @@ import "./workspace.css";
 import "./availability.css";
 import "./pricing.css";
 import "./recommendation.css";
+import "./analytics/analytics.css";
 
 export const metadata: Metadata = {
   title: "ParkPredict · 주차장 탐색",

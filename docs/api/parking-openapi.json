@@ -161,6 +161,66 @@
         },
         "type": "object"
       },
+      "Cell": {
+        "properties": {
+          "comparisons": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "facilities": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "latitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "SEOUL",
+              "BUSAN",
+              "DAEGU",
+              "INCHEON",
+              "GWANGJU",
+              "DAEJEON",
+              "ULSAN",
+              "SEJONG",
+              "GYEONGGI",
+              "GANGWON",
+              "CHUNGBUK",
+              "CHUNGNAM",
+              "JEONBUK",
+              "JEONNAM",
+              "GYEONGBUK",
+              "GYEONGNAM",
+              "JEJU"
+            ],
+            "type": "string"
+          },
+          "selections": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Contribution": {
         "properties": {
           "appliedWeight": {
@@ -182,6 +242,30 @@
           "score": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Count": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "queriedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
           }
         },
         "type": "object"
@@ -499,6 +583,59 @@
               "$ref": "#/components/schemas/Window"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Facility": {
+        "properties": {
+          "comparisons": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "latitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "SEOUL",
+              "BUSAN",
+              "DAEGU",
+              "INCHEON",
+              "GWANGJU",
+              "DAEJEON",
+              "ULSAN",
+              "SEJONG",
+              "GYEONGGI",
+              "GANGWON",
+              "CHUNGBUK",
+              "CHUNGNAM",
+              "JEONBUK",
+              "JEONNAM",
+              "GYEONGBUK",
+              "GYEONGNAM",
+              "JEJU"
+            ],
+            "type": "string"
+          },
+          "selections": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1039,6 +1176,21 @@
         },
         "type": "object"
       },
+      "Pattern": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Place": {
         "properties": {
           "address": {
@@ -1384,6 +1536,100 @@
         },
         "type": "object"
       },
+      "RegionCount": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "distinctEvents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "enum": [
+              "SEOUL",
+              "BUSAN",
+              "DAEGU",
+              "INCHEON",
+              "GWANGJU",
+              "DAEJEON",
+              "ULSAN",
+              "SEJONG",
+              "GYEONGGI",
+              "GANGWON",
+              "CHUNGBUK",
+              "CHUNGNAM",
+              "JEONBUK",
+              "JEONNAM",
+              "GYEONGBUK",
+              "GYEONGNAM",
+              "JEJU"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array"
+          },
+          "facilities": {
+            "items": {
+              "$ref": "#/components/schemas/Facility"
+            },
+            "type": "array"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/Pattern"
+            },
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionCount"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "type": "object"
+      },
       "Request": {
         "properties": {
           "ids": {
@@ -1500,6 +1746,64 @@
         ],
         "type": "object"
       },
+      "Spatial": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/Cell"
+            },
+            "type": "array"
+          },
+          "gridDegrees": {
+            "format": "double",
+            "type": "number"
+          },
+          "queriedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "latestProcessedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "locatedEvents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "missingCoordinateReferences": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "missingFacilityReferences": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "referencedEvents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unknownRegionReferences": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Weights": {
         "properties": {
           "availability": {
@@ -1538,6 +1842,116 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytics/dashboard": {
+      "get": {
+        "description": "시작일과 종료일을 서울 날짜 기준으로 포함합니다. 최대 90일.",
+        "operationId": "dashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": true,
+            "schema": {
+              "enum": [
+                "BROWSER",
+                "DEMO",
+                "LEGACY"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SEOUL",
+                "BUSAN",
+                "DAEGU",
+                "INCHEON",
+                "GWANGJU",
+                "DAEJEON",
+                "ULSAN",
+                "SEJONG",
+                "GYEONGGI",
+                "GANGWON",
+                "CHUNGBUK",
+                "CHUNGNAM",
+                "JEONBUK",
+                "JEONNAM",
+                "GYEONGBUK",
+                "GYEONGNAM",
+                "JEJU"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PARKING_SEARCHED",
+                "PARKING_SELECTED",
+                "AVAILABILITY_REQUESTED",
+                "FEE_ESTIMATED",
+                "RECOMMENDATION_EXECUTED",
+                "RECOMMENDATION_PRESET_CONFIRMED",
+                "COMPARISON_EXECUTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "탐색 활동 요약과 시계열",
+        "tags": [
+          "exploration-analytics-controller"
+        ]
+      }
+    },
     "/api/v1/analytics/events": {
       "post": {
         "description": "Kafka 승인 확인 후에만 202를 반환합니다. 본문 최대 4096바이트.",
@@ -1600,6 +2014,163 @@
         "summary": "탐색 행동 이벤트 발행",
         "tags": [
           "interaction-event-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/map": {
+      "get": {
+        "description": "좌표가 있는 시설의 선택·비교 포함을 최대 400개 반환합니다.",
+        "operationId": "spatial",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": true,
+            "schema": {
+              "enum": [
+                "BROWSER",
+                "DEMO",
+                "LEGACY"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SEOUL",
+                "BUSAN",
+                "DAEGU",
+                "INCHEON",
+                "GWANGJU",
+                "DAEJEON",
+                "ULSAN",
+                "SEJONG",
+                "GYEONGGI",
+                "GANGWON",
+                "CHUNGBUK",
+                "CHUNGNAM",
+                "JEONBUK",
+                "JEONNAM",
+                "GYEONGBUK",
+                "GYEONGNAM",
+                "JEJU"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PARKING_SEARCHED",
+                "PARKING_SELECTED",
+                "AVAILABILITY_REQUESTED",
+                "FEE_ESTIMATED",
+                "RECOMMENDATION_EXECUTED",
+                "RECOMMENDATION_PRESET_CONFIRMED",
+                "COMPARISON_EXECUTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "west",
+            "required": true,
+            "schema": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "south",
+            "required": true,
+            "schema": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "east",
+            "required": true,
+            "schema": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "north",
+            "required": true,
+            "schema": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zoom",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "maximum": 22,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spatial"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "탐색 활동의 격자 또는 시설별 공간 집계",
+        "tags": [
+          "exploration-analytics-controller"
         ]
       }
     },

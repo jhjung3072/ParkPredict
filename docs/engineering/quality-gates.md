@@ -21,6 +21,8 @@ API 테스트가 포함되는 `pnpm test:api`, `pnpm build:api`, `pnpm verify:fa
 
 Kafka 통합 검증은 별도 Kafka·PostgreSQL·Redis Testcontainers를 사용하며 `pnpm verify`와 CI의 Gradle 테스트에 포함됩니다. 브라우저의 실제 발행과 브로커 중단·복구는 격리 Compose 스택에서 실행합니다. [Kafka 확인 절차](kafka-interaction-events.md)
 
+STEP 14의 PostgreSQL 통합 테스트는 기간 경계, 출처 분리, 지역과 공간 조인, 브로커를 사용할 수 없는 기동 환경을 검증합니다. 합성 Playwright는 필터·부분 오류·응답 경쟁을 포함합니다. 실제 저장 자료의 생산 빌드 검증은 합성 자료를 생성한 뒤 `PARKPREDICT_STEP14_LIVE=1`로 실행할 수 있습니다. [분석 재현 절차](exploration-analytics.md)
+
 검증 실행기는 기존 pnpm 스크립트를 순차 실행하고 명령, 출력, 소요 시간과 `PASS`, `FAIL`, `SKIPPED`를 표시합니다. 첫 실패 후 해당 프로필의 남은 단계는 `SKIPPED`로 기록되며 전체 종료 코드는 0이 아닙니다. 프로필에 포함된 모든 단계가 성공하면 0을 반환합니다. 전체 검증에서 Gradle `test`는 `build`에 포함되며, 웹 Typecheck와 Next.js 빌드는 각각 기존 명령을 사용합니다. Next.js가 빌드 중 내부에서 수행하는 타입 검사도 적용됩니다.
 
 ## 세부 완료 기준

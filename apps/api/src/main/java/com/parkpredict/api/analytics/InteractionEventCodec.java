@@ -43,7 +43,7 @@ class InteractionEventCodec {
             requireTimestamp(tree, "occurredAt");
             var input = json.treeToValue(tree, Input.class);
             validate(input);
-            return checked(input, now.truncatedTo(ChronoUnit.MICROS));
+            return checked(input, now.truncatedTo(ChronoUnit.MICROS), DataOrigin.BROWSER);
         } catch (JacksonException e) {
             throw invalid();
         }
@@ -60,7 +60,8 @@ class InteractionEventCodec {
             }
             var input = new Input(record.eventId(), record.eventType(), record.schemaVersion(), record.occurredAt(), record.payload());
             validate(input);
-            return checked(input, record.receivedAt().truncatedTo(ChronoUnit.MICROS));
+            var origin = record.dataOrigin() == null ? DataOrigin.LEGACY : record.dataOrigin();
+            return checked(input, record.receivedAt().truncatedTo(ChronoUnit.MICROS), origin);
         } catch (JacksonException e) {
             throw invalid();
         }
@@ -79,10 +80,11 @@ class InteractionEventCodec {
         if (!tree.path(field).isString()) throw invalid();
     }
 
-    private InteractionEvent checked(Input input, Instant receivedAt) {
+    private InteractionEvent checked(Input input, Instant receivedAt, DataOrigin origin) {
         var occurredAt = input.occurredAt().truncatedTo(ChronoUnit.MICROS);
         if (occurredAt.isBefore(receivedAt.minus(Duration.ofDays(1))) || occurredAt.isAfter(receivedAt.plus(Duration.ofMinutes(5)))
-            || !input.payload().isObject()) throw invalid();
+            || !input.payload().isObject()
+            || input.eventId().matches(DEMO_ID_PATTERN) != (origin == DataOrigin.DEMO)) throw invalid();
         var payload = json.treeToValue(input.payload(), input.eventType().payloadType);
         validate(payload);
         switch (payload) {
@@ -105,7 +107,7 @@ class InteractionEventCodec {
             default -> { }
         }
         return new InteractionEvent(input.eventId(), input.eventType(), input.schemaVersion(), occurredAt, receivedAt,
-            json.valueToTree(payload));
+            json.valueToTree(payload), origin);
     }
 
     private void validate(Object value) {

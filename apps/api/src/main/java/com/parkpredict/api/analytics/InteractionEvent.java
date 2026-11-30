@@ -12,8 +12,11 @@ import java.util.List;
 import tools.jackson.databind.JsonNode;
 
 public record InteractionEvent(String eventId, EventType eventType, int schemaVersion, Instant occurredAt,
-                               Instant receivedAt, JsonNode payload) {
+                               Instant receivedAt, JsonNode payload, DataOrigin dataOrigin) {
     static final String UUID_PATTERN = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+    static final String DEMO_ID_PATTERN = "d1400000-[0-9a-f]{4}-4000-8000-[0-9a-f]{12}";
+
+    public enum DataOrigin { BROWSER, DEMO, LEGACY }
 
     public enum EventType {
         PARKING_SEARCHED(Search.class), PARKING_SELECTED(Selection.class), AVAILABILITY_REQUESTED(Availability.class),

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/analytics/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 탐색 활동 요약과 시계열
+         * @description 시작일과 종료일을 서울 날짜 기준으로 포함합니다. 최대 90일.
+         */
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/events": {
         parameters: {
             query?: never;
@@ -18,6 +38,26 @@ export interface paths {
          * @description Kafka 승인 확인 후에만 202를 반환합니다. 본문 최대 4096바이트.
          */
         post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 탐색 활동의 격자 또는 시설별 공간 집계
+         * @description 좌표가 있는 시설의 선택·비교 포함을 최대 400개 반환합니다.
+         */
+        get: operations["spatial"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -244,6 +284,25 @@ export interface components {
             /** Format: int32 */
             totalSpaces?: number;
         };
+        Cell: {
+            /** Format: int64 */
+            comparisons?: number;
+            /** Format: int64 */
+            count?: number;
+            /** Format: int64 */
+            facilities?: number;
+            id?: string;
+            key?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            name?: string;
+            /** @enum {string} */
+            region?: "SEOUL" | "BUSAN" | "DAEGU" | "INCHEON" | "GWANGJU" | "DAEJEON" | "ULSAN" | "SEJONG" | "GYEONGGI" | "GANGWON" | "CHUNGBUK" | "CHUNGNAM" | "JEONBUK" | "JEONNAM" | "GYEONGBUK" | "GYEONGNAM" | "JEJU";
+            /** Format: int64 */
+            selections?: number;
+        };
         Contribution: {
             /** Format: double */
             appliedWeight?: number;
@@ -253,6 +312,16 @@ export interface components {
             points?: number;
             /** Format: double */
             score?: number;
+        };
+        Count: {
+            /** Format: int64 */
+            count?: number;
+            key?: string;
+        };
+        Dashboard: {
+            /** Format: date-time */
+            queriedAt?: string;
+            report?: components["schemas"]["Report"];
         };
         Detail: {
             accessibleParking?: boolean | null;
@@ -338,6 +407,22 @@ export interface components {
             /** @enum {string} */
             status?: "WITHIN_HOURS" | "PARTIAL" | "OUTSIDE_HOURS" | "UNKNOWN";
             windows?: components["schemas"]["Window"][];
+        };
+        Facility: {
+            /** Format: int64 */
+            comparisons?: number;
+            /** Format: int64 */
+            count?: number;
+            id?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            name?: string;
+            /** @enum {string} */
+            region?: "SEOUL" | "BUSAN" | "DAEGU" | "INCHEON" | "GWANGJU" | "DAEJEON" | "ULSAN" | "SEJONG" | "GYEONGGI" | "GANGWON" | "CHUNGBUK" | "CHUNGNAM" | "JEONBUK" | "JEONNAM" | "GYEONGBUK" | "GYEONGNAM" | "JEJU";
+            /** Format: int64 */
+            selections?: number;
         };
         FieldIssue: {
             code?: string;
@@ -478,6 +563,12 @@ export interface components {
             /** Format: int32 */
             monthlyPermitWon?: number;
         };
+        Pattern: {
+            /** Format: int64 */
+            count?: number;
+            key?: string;
+            metric?: string;
+        };
         Place: {
             address?: string;
             id?: string;
@@ -595,6 +686,26 @@ export interface components {
             /** Format: int32 */
             fee?: number;
         };
+        RegionCount: {
+            /** Format: int64 */
+            count?: number;
+            /** Format: int64 */
+            distinctEvents?: number;
+            /** @enum {string} */
+            key?: "SEOUL" | "BUSAN" | "DAEGU" | "INCHEON" | "GWANGJU" | "DAEJEON" | "ULSAN" | "SEJONG" | "GYEONGGI" | "GANGWON" | "CHUNGBUK" | "CHUNGNAM" | "JEONBUK" | "JEONNAM" | "GYEONGBUK" | "GYEONGNAM" | "JEJU";
+        };
+        Report: {
+            criteria?: components["schemas"]["Count"][];
+            daily?: components["schemas"]["Count"][];
+            facilities?: components["schemas"]["Facility"][];
+            hours?: components["schemas"]["Count"][];
+            patterns?: components["schemas"]["Pattern"][];
+            regions?: components["schemas"]["RegionCount"][];
+            summary?: components["schemas"]["Summary"];
+            types?: components["schemas"]["Count"][];
+            weekdays?: components["schemas"]["Count"][];
+            weights?: components["schemas"]["Weights"];
+        };
         Request: {
             ids: string[];
         };
@@ -628,6 +739,31 @@ export interface components {
             /** Format: int32 */
             maxDurationMinutes: number;
         };
+        Spatial: {
+            cells?: components["schemas"]["Cell"][];
+            /** Format: double */
+            gridDegrees?: number;
+            /** Format: date-time */
+            queriedAt?: string;
+            resolution?: string;
+            truncated?: boolean;
+        };
+        Summary: {
+            /** Format: date-time */
+            latestProcessedAt?: string;
+            /** Format: int64 */
+            locatedEvents?: number;
+            /** Format: int64 */
+            missingCoordinateReferences?: number;
+            /** Format: int64 */
+            missingFacilityReferences?: number;
+            /** Format: int64 */
+            referencedEvents?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            unknownRegionReferences?: number;
+        };
         Weights: {
             /** Format: int32 */
             availability?: number;
@@ -651,6 +787,33 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboard: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                origin: "BROWSER" | "DEMO" | "LEGACY";
+                region?: "SEOUL" | "BUSAN" | "DAEGU" | "INCHEON" | "GWANGJU" | "DAEJEON" | "ULSAN" | "SEJONG" | "GYEONGGI" | "GANGWON" | "CHUNGBUK" | "CHUNGNAM" | "JEONBUK" | "JEONNAM" | "GYEONGBUK" | "GYEONGNAM" | "JEJU";
+                type?: "PARKING_SEARCHED" | "PARKING_SELECTED" | "AVAILABILITY_REQUESTED" | "FEE_ESTIMATED" | "RECOMMENDATION_EXECUTED" | "RECOMMENDATION_PRESET_CONFIRMED" | "COMPARISON_EXECUTED";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
     publish: {
         parameters: {
             query?: never;
@@ -705,6 +868,38 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["InteractionEventProblem"];
+                };
+            };
+        };
+    };
+    spatial: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                origin: "BROWSER" | "DEMO" | "LEGACY";
+                region?: "SEOUL" | "BUSAN" | "DAEGU" | "INCHEON" | "GWANGJU" | "DAEJEON" | "ULSAN" | "SEJONG" | "GYEONGGI" | "GANGWON" | "CHUNGBUK" | "CHUNGNAM" | "JEONBUK" | "JEONNAM" | "GYEONGBUK" | "GYEONGNAM" | "JEJU";
+                type?: "PARKING_SEARCHED" | "PARKING_SELECTED" | "AVAILABILITY_REQUESTED" | "FEE_ESTIMATED" | "RECOMMENDATION_EXECUTED" | "RECOMMENDATION_PRESET_CONFIRMED" | "COMPARISON_EXECUTED";
+                limit?: number;
+                west: number;
+                south: number;
+                east: number;
+                north: number;
+                zoom: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Spatial"];
                 };
             };
         };
