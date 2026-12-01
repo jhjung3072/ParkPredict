@@ -1,5 +1,6 @@
 package com.parkpredict.api.analytics;
 
+import com.parkpredict.api.observability.SentryFailures;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
@@ -38,7 +39,7 @@ class ExplorationAnalyticsRepository {
     public Dashboard dashboard(Filter filter) {
         var params = filters(filter).addValue("limit", filter.rowLimit());
         var sql = dashboardSql(filter);
-        var value = dashboardQuery.record(() -> jdbc.queryForObject(sql, params, String.class));
+        var value = dashboardQuery.record(() -> SentryFailures.sql(() -> jdbc.queryForObject(sql, params, String.class)));
         var report = dashboardDecode.record(() -> json.readValue(value, Report.class));
         return new Dashboard(Instant.now(), report);
     }

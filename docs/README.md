@@ -22,6 +22,7 @@
 | Kafka 탐색 행동 기록 | [명세](../specs/010-kafka-interaction-events/spec.md), [운영 절차](engineering/kafka-interaction-events.md), [이벤트 ADR](adr/0014-kafka-interaction-events.md) |
 | 지도 기반 탐색 활동 분석 | [명세](../specs/011-exploration-analytics/spec.md), [재현 및 집계 기준](engineering/exploration-analytics.md), [분석 ADR](adr/0015-exploration-analytics.md) |
 | 서비스 관측과 분석 성능 | [명세](../specs/012-observability-performance/spec.md), [모니터링 및 재현](engineering/observability.md), [관측 ADR](adr/0016-local-observability-performance.md) |
+| 풀스택 오류 추적 | [명세](../specs/013-sentry-error-tracing/spec.md), [Sentry 실행과 검증](engineering/sentry.md), [오류 추적 ADR](adr/0017-sentry-error-tracing.md) |
 | 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [기본 탐색](../specs/003-frontend-foundation/spec.md), [지도 탐색](../specs/004-interactive-parking-map/spec.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |

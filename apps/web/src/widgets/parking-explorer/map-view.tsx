@@ -1,5 +1,7 @@
 "use client";
 
+import { browserError } from "@/shared/telemetry/browser";
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { validBounds } from "@/entities/parking-lot/search";
 import { latLng, loadKakao, MapLoadError, readBounds, type Circle, type KakaoMap, type KakaoMaps, type Marker } from "./kakao-sdk";
@@ -81,6 +83,7 @@ export function KakaoEngine({ controls, initialView, initialSpatial, rows, avail
         setGeneration((value) => value + 1);
         idle();
       } catch (error) {
+        if (running && error instanceof Error && !(error instanceof MapLoadError)) browserError(error, "map-init");
         if (running) {
           window.clearTimeout(tilesTimer);
           cleanup();

@@ -1,5 +1,7 @@
 "use client";
 
+import { browserError } from "@/shared/telemetry/browser";
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { GPUInitializationError, Map as VectorMap, type FitBoundsOptions, type MapMouseEvent,
   type MapSourceDataEvent, type StyleSpecification } from "maplibre-gl";
@@ -84,6 +86,7 @@ export function VectorEngine({ controls, initialView, initialSpatial, rows, avai
         runtime.current = { map, style: values.style, attach: false, tileReady: false, assetError: false, contextLost: false,
           spatial: initialView ? initialSpatial : "", tilted: false };
       } catch (error) {
+        if (error instanceof Error && !(error instanceof GPUInitializationError)) browserError(error, "map-init");
         report(error instanceof GPUInitializationError ? "webgl-error" : "initialize-error");
         return;
       }

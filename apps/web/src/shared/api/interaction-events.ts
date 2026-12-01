@@ -1,4 +1,6 @@
 import type { components } from "@/shared/api/generated/parking";
+import { breadcrumb } from "@/shared/telemetry/browser";
+import type { Action } from "@/shared/telemetry/privacy";
 
 type Schemas = components["schemas"];
 type Payloads = {
@@ -14,6 +16,10 @@ type Payloads = {
 const waiting: string[] = [];
 let active = 0;
 const retryStatuses = [429, 502, 503, 504];
+const breadcrumbActions: Partial<Record<keyof Payloads, Action>> = {
+  PARKING_SEARCHED: "search", PARKING_SELECTED: "selection", AVAILABILITY_REQUESTED: "availability",
+  FEE_ESTIMATED: "fees", RECOMMENDATION_EXECUTED: "recommendation", COMPARISON_EXECUTED: "comparison",
+};
 
 function newId() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -31,6 +37,8 @@ export function startInteraction<T extends keyof Payloads>(eventType: T) {
   return (payload: Payloads[T]) => {
     if (completed) return;
     completed = true;
+    const action = breadcrumbActions[eventType];
+    if (action) breadcrumb(action);
     if (active + waiting.length >= 8) return;
     const body = JSON.stringify({ eventId, eventType, schemaVersion: 1, occurredAt, payload } satisfies Schemas["InteractionEventInput"]);
     waiting.push(body);

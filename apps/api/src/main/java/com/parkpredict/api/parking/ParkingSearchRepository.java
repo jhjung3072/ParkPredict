@@ -1,5 +1,6 @@
 package com.parkpredict.api.parking;
 
+import com.parkpredict.api.observability.SentryFailures;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -49,7 +50,7 @@ class ParkingSearchRepository {
             case DISTANCE -> query.orderBy(distance.asc(), LOT.id.asc());
         }
 
-        return query.fetch().stream().map(row -> {
+        return SentryFailures.sql(query::fetch).stream().map(row -> {
             Point position = row.get(LOT.location);
             return new ParkingSearchResult.Item(row.get(LOT.id), row.get(LOT.name), row.get(LOT.roadAddress),
                 row.get(LOT.lotAddress), row.get(LOT.ownership), row.get(LOT.lotType), row.get(LOT.totalSpaces),

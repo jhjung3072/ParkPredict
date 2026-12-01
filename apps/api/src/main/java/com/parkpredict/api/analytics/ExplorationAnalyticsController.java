@@ -1,6 +1,7 @@
 package com.parkpredict.api.analytics;
 
 import com.parkpredict.api.observability.RequestTracing;
+import com.parkpredict.api.observability.SentryFailures;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -68,6 +69,7 @@ class ExplorationAnalyticsController {
 
     @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class})
     ProblemDetail unavailable(RuntimeException failure) {
+        SentryFailures.report(SentryFailures.Kind.DATABASE, failure);
         var cause = NestedExceptionUtils.getMostSpecificCause(failure);
         LOG.warn("Analytics read failed with {}", cause instanceof java.sql.SQLException sql ? sql.getSQLState() : cause.getClass().getSimpleName());
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "ANALYTICS_UNAVAILABLE", "분석 저장소에 연결할 수 없습니다.");

@@ -1,5 +1,7 @@
 "use client";
 
+import { browserError } from "@/shared/telemetry/browser";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Map as VectorMap, NavigationControl, type GeoJSONSource } from "maplibre-gl";
 import type { Cell, Viewport } from "@/entities/exploration-analytics/api";
@@ -83,7 +85,8 @@ export function AnalyticsMap({ cells, selected, focus, onViewport, onSelect, onD
         dragRotate: false, touchPitch: false, attributionControl: { compact: true },
         localIdeographFontFamily: '"Malgun Gothic", "Noto Sans CJK KR", sans-serif',
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name !== "GPUInitializationError") browserError(error, "map-init");
       const failedTimer = window.setTimeout(() => setFailed(true), 0);
       return () => window.clearTimeout(failedTimer);
     }

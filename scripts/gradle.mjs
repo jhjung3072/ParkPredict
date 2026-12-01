@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { constants } from "node:os";
 import { loadEnvFile } from "node:process";
 
@@ -31,7 +32,14 @@ if (development) {
     console.error(`필수 환경변수 ${missing.join(", ")}를 설정하세요. 루트의 .env.example을 참고하세요.`);
     process.exit(1);
   }
-  process.env.SPRING_PROFILES_ACTIVE = process.env.PARKPREDICT_MONITORING_ENABLED === "true" ? "local,monitoring" : "local";
+  const profiles = ["local"];
+  if (process.env.PARKPREDICT_MONITORING_ENABLED === "true") profiles.push("monitoring");
+  if (process.env.PARKPREDICT_SENTRY_ENABLED === "true" && process.env.SENTRY_API_DSN?.trim()) {
+    profiles.push("sentry");
+    const commit = spawnSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).stdout?.trim() || "local";
+    process.env.SENTRY_RELEASE ??= `parkpredict-api@${commit}+${randomUUID()}`;
+  }
+  process.env.SPRING_PROFILES_ACTIVE = profiles.join(",");
 }
 
 // 개발 JVM을 이 명령의 프로세스 트리 안에서 실행한다.

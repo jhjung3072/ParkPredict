@@ -1,0 +1,16 @@
+sentry:
+  enabled: ${PARKPREDICT_SENTRY_ENABLED:false}
+  dsn: ${SENTRY_API_DSN:false}
+  release: ${SENTRY_RELEASE:parkpredict-api@local}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.1}
+  send-default-pii: false
+  send-client-reports: false
+  attach-threads: false
+  shutdown-timeout-millis: 1000
+  max-queue-size: 16
+  exception-resolver-order: 2147483647
+  logs:
+    enabled: false
+  metrics:
+    enabled: false

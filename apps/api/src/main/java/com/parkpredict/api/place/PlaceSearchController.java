@@ -1,6 +1,7 @@
 package com.parkpredict.api.place;
 
 import com.parkpredict.api.observability.RequestTracing;
+import com.parkpredict.api.observability.SentryFailures;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -73,6 +74,9 @@ class PlaceSearchController {
     @ExceptionHandler(KakaoPlaceClient.PlaceException.class)
     ResponseEntity<PlaceProblem> upstream(KakaoPlaceClient.PlaceException exception) {
         var error = exception.failure;
+        if (error.status.is5xxServerError() && error != KakaoPlaceClient.Failure.UNCONFIGURED) {
+            SentryFailures.report(SentryFailures.Kind.EXTERNAL_API, exception);
+        }
         return failure(error.status, "PLACE_" + error.name(), error.message, List.of());
     }
 

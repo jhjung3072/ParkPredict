@@ -25,6 +25,7 @@
     "monitoring:status": "docker compose --profile monitoring ps --all prometheus grafana",
     "build": "pnpm build:web && pnpm build:api",
     "build:web": "node scripts/web.mjs build",
+    "sentry:build": "node scripts/web.mjs sentry-build",
     "build:api": "node scripts/gradle.mjs build",
     "test:api": "node scripts/gradle.mjs test",
     "lint:web": "pnpm --filter web lint",

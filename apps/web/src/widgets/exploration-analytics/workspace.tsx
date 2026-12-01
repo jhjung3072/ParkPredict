@@ -1,5 +1,7 @@
 "use client";
 
+import { PanelBoundary } from "@/shared/ui/recovery";
+
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ArrowUpRight, Database, Layers3, MapPin, RefreshCw } from "lucide-react";
@@ -204,7 +206,9 @@ export function AnalyticsWorkspace({ today }: { today: string }) {
           <span>{map.data?.resolution === "FACILITY" ? "시설 단위" : map.data?.gridDegrees ? "격자 · " + map.data.gridDegrees + "°" : "시설 좌표 기반"}</span></div>
         <div className="analytics-spatial">
           <div className="analytics-map-wrap">
-            <Map cells={cells} selected={active?.key ?? ""} focus={focus} onSelect={onSelect} onViewport={onViewport} onDrawn={onDrawn} />
+            <PanelBoundary text="공간 관심도 지도를 불러오지 못했습니다. 요약과 순위를 확인할 수 있습니다.">
+              <Map cells={cells} selected={active?.key ?? ""} focus={focus} onSelect={onSelect} onViewport={onViewport} onDrawn={onDrawn} />
+            </PanelBoundary>
             <div className="analytics-map-status">
               {map.isError ? <div className="analytics-error" role="alert">지도 집계 요청에 실패했습니다. <button type="button" onClick={() => void map.refetch()}>지도 다시 시도</button></div>
                 : map.isFetching ? <p role="status">지도 범위 집계 중</p>

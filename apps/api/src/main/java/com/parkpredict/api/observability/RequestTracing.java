@@ -18,8 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerMapping;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 10)
+@Order(RequestTracing.FILTER_ORDER)
 public class RequestTracing extends OncePerRequestFilter {
+    static final int FILTER_ORDER = Ordered.HIGHEST_PRECEDENCE + 10;
     private static final String ATTRIBUTE = RequestTracing.class.getName() + ".id";
     private static final Logger LOG = LoggerFactory.getLogger(RequestTracing.class);
 
@@ -49,7 +50,8 @@ public class RequestTracing extends OncePerRequestFilter {
         var value = id(request).toString();
         response.setHeader("X-Request-ID", value);
         try (var ignored = MDC.putCloseable("requestId", value)) {
-            chain.doFilter(request, response);
+            var incoming = request.getHeader("baggage") == null ? request : new TraceBaggage(request);
+            chain.doFilter(incoming, response);
             if (!request.isAsyncStarted() && response.getStatus() >= 500) {
                 LOG.warn("API request failed requestId={} status={} route={}", value, response.getStatus(),
                     MonitoringConfiguration.route(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)));

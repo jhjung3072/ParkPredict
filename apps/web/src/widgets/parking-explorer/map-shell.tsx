@@ -1,5 +1,8 @@
 "use client";
 
+import { PanelBoundary } from "@/shared/ui/recovery";
+import { breadcrumb } from "@/shared/telemetry/browser";
+
 import { Compass, Layers3, List, MapPin, Maximize, Minimize, Minus, Plus, SlidersHorizontal, Target } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -110,6 +113,7 @@ export function MapShell(props: MapProps) {
 
   function chooseStyle(next: MapPreference) {
     if (next === preference) return;
+    breadcrumb("map-style");
     if ((next === "kakao") !== kakao) { setTilted(false); remount(); }
     setPreference(next);
     document.cookie = `${mapPreferenceCookie}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
@@ -177,8 +181,9 @@ export function MapShell(props: MapProps) {
       {props.display === "fee" && !props.terms ? <p className="map-fee-help">주차 예정 조건을 확정하세요.</p> : null}
     </div>
     <div className="interactive-map" data-map-ready={ready} data-vector-style={kakao ? undefined : activeStyle}>
-      {kakao ? <KakaoEngine key={attempt} {...common} />
-        : <VectorEngine key={attempt} {...common} style={activeStyle} tilted={tilted} />}
+      <PanelBoundary key={attempt} text="지도를 불러오지 못했습니다. 목록에서 주차장을 확인할 수 있습니다.">
+        {kakao ? <KakaoEngine {...common} /> : <VectorEngine {...common} style={activeStyle} tilted={tilted} />}
+      </PanelBoundary>
       {!kakao && ready ? <div className="vector-attribution" role="group" aria-label="지도 데이터 출처">
         <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>
         <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>

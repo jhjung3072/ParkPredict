@@ -1,6 +1,7 @@
 package com.parkpredict.api.parking;
 
 import com.parkpredict.api.observability.RequestTracing;
+import com.parkpredict.api.observability.SentryFailures;
 import com.parkpredict.api.availability.ParkingAvailabilityController;
 import com.parkpredict.api.pricing.FeeRequestProblem;
 import com.parkpredict.api.pricing.ParkingFeeController;
@@ -49,7 +50,8 @@ class ParkingSearchErrors {
     }
 
     @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
-    Problem databaseUnavailable() {
+    Problem databaseUnavailable(RuntimeException failure) {
+        SentryFailures.report(SentryFailures.Kind.DATABASE, failure);
         return new Problem(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "기본정보 조회를 잠시 후 다시 시도하세요.", List.of());
     }
 

@@ -60,6 +60,9 @@ parkpredict:
   analytics:
     enabled: ${PARKPREDICT_ANALYTICS_ENABLED:false}
 
+sentry:
+  dsn: "false"
+
 management:
   prometheus:
     metrics:

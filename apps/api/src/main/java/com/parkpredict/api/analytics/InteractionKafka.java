@@ -1,5 +1,6 @@
 package com.parkpredict.api.analytics;
 
+import com.parkpredict.api.observability.SentryFailures;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.nio.ByteBuffer;
@@ -110,6 +111,7 @@ class InteractionKafka {
         try {
             kafka.send(new ProducerRecord<>(DLT, record.partition(), key, codec.write(entry))).get(2800, TimeUnit.MILLISECONDS);
             metrics.counter("parkpredict.analytics.dlt", "outcome", "STORED", "reason", reason).increment();
+            if ("PROCESSING_FAILURE".equals(reason)) SentryFailures.report(SentryFailures.Kind.KAFKA_PROCESSING, failure);
             LOG.warn("Kafka event quarantined eventId={} reason={} partition={} offset={} attempts={}",
                 id, reason, record.partition(), record.offset(), entry.processingAttempts());
         } catch (InterruptedException e) {
@@ -117,6 +119,7 @@ class InteractionKafka {
             throw new IllegalStateException("DLT_UNCONFIRMED");
         } catch (Exception e) {
             metrics.counter("parkpredict.analytics.dlt", "outcome", "UNCONFIRMED", "reason", reason).increment();
+            SentryFailures.report(SentryFailures.Kind.KAFKA_DLT, e);
             LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(250));
             throw new IllegalStateException("DLT_UNCONFIRMED");
         }

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { apiRoute } from "@/shared/telemetry/routes";
 
 export function response(status: number, code: string) {
   return Response.json({ type: `urn:parkpredict:web:${code.toLowerCase()}`, title: code, status, code },
@@ -14,10 +15,14 @@ export async function relay(request: NextRequest, path: string, body?: string, t
     const target = new URL(path, origin);
     if (body === undefined) target.search = request.nextUrl.search;
     const timeout = AbortSignal.timeout(timeoutMs);
+    const route = target.origin === origin.origin ? apiRoute(target.pathname) : undefined;
+    const trace = process.env.NEXT_PUBLIC_SENTRY_ENABLED === "true" && route
+      ? await import("@/shared/telemetry/server").then(module => module.traceHeaders(request.method, route)).catch(() => undefined)
+      : undefined;
     const upstream = await fetch(target, { cache: "no-store", redirect: "error",
       method: body === undefined ? "GET" : "POST", body,
       headers: { Accept: "application/json, application/problem+json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...trace },
       signal: AbortSignal.any([request.signal, timeout]) });
     const headers = new Headers({ "Cache-Control": upstream.headers.get("cache-control") ?? "no-store" });
     for (const name of ["content-type", "retry-after", "x-request-id"]) {
@@ -27,6 +32,9 @@ export async function relay(request: NextRequest, path: string, body?: string, t
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch (error) {
     if (request.signal.aborted) return new Response(null, { status: 499 });
+    if (process.env.NEXT_PUBLIC_SENTRY_ENABLED === "true" && apiRoute(path)) {
+      void import("@/shared/telemetry/server").then(module => module.relayFailure(error)).catch(() => undefined);
+    }
     return error instanceof Error && error.name === "TimeoutError"
       ? response(504, "UPSTREAM_TIMEOUT") : response(502, "UPSTREAM_UNAVAILABLE");
   }
