@@ -8,6 +8,10 @@ AI Harness는 Codex가 코드, 요구사항, 기술 결정과 실제 검증 출�
 - Codex는 `.agents/skills/`에서 이름과 설명을 찾아 작업에 맞는 Skill을 선택합니다. 해당 Skill을 직접 선택하려면 새 Codex 대화에 `$frontend-development`처럼 입력합니다. 본문과 참조 파일은 필요할 때 읽습니다. [Codex Skills](https://developers.openai.com/codex/skills)
 - [Spec Kit 연동](workflow.md)은 복잡한 작업의 명세, 계획과 작업 분해를 제공하고, 프로젝트 Skills는 영역별 구현, 결정론적 검증과 변경 코드 리뷰를 지원합니다.
 
+## 디자인 품질
+
+`$design-quality-review`는 UI 작업에서 기존 `$frontend-development`를 보완합니다. Impeccable은 제품 문맥과 실제 화면의 시각 Critique 및 기술 Audit에 사용하고, Hallmark는 앱 범위에서 시각 패턴을 보조 점검합니다. 검토한 문제는 기존 디자인 기준, 실제 Chromium과 axe에서 재현한 뒤 필요한 범위에서 수정합니다. 비UI 작업에서는 일반 개발·검증 흐름을 따릅니다. [공식 버전, 설치, 검사와 후속 적용 대상](../design/review-workflow.md)
+
 ## 피드백과 승인
 
 작업 범위 확인 → 필요한 문맥 검색 → 계획 → 구현 → 관련 검증 → 실패 분석 → 최소 수정 → 재검증 → 최종 검증 → 결과 보고 순으로 진행합니다. 실패한 단계의 오류와 필요한 줄만 읽고, 같은 문제의 수정 및 재검증은 최대 3회 진행합니다. [Quality Gate](quality-gates.md)

@@ -109,7 +109,7 @@ export function Comparison({ values, terms, onOpen, onRemove, onClear }: {
     <Dialog.Portal><Dialog.Overlay className="sheet-overlay" /><Dialog.Content className="compare-dialog">
       <header><Dialog.Title>주차장 비교</Dialog.Title><Dialog.Close asChild><Button aria-label="비교 닫기" variant="ghost" size="icon"><X /></Button></Dialog.Close></header>
       <Dialog.Description>{terms ? feeSummary(terms) : "주차 예정 조건을 확정하세요."} · 현재 관측은 도착 시점과 별개입니다.</Dialog.Description>
-      {values.length === 3 ? <p className="compare-scroll-hint">표를 좌우로 밀어 세 시설을 확인할 수 있습니다.</p> : null}
+      {values.length > 1 ? <p className="compare-scroll-hint">표를 좌우로 스크롤해 시설을 비교할 수 있습니다.</p> : null}
       <div className="compare-scroll" tabIndex={0} role="region" aria-label="시설별 비교 표">
         <table><thead><tr><th scope="col">평가 항목</th>{values.map(({ item }, i) => <th scope="col" key={item.id}>
           <span className="recommend-chip">비교 {i + 1}</span><strong>{item.facility?.name}</strong>

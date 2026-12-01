@@ -67,3 +67,16 @@ application-secret*.properties
 
 # Private portfolio and interview preparation
 /.portfolio-local/
+
+# Project-scoped upstream design tools and execution state
+/.agents/skills/hallmark/
+/.agents/skills/impeccable/
+/.codex/hooks.json
+/.hallmark/
+/.impeccable/config.local.json
+/.impeccable/questions/
+/.impeccable/mocks/
+/.impeccable/review/
+/.impeccable/live/
+/.impeccable/critique/*
+!/.impeccable/critique/ignore.md

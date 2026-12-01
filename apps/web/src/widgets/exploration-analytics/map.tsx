@@ -83,6 +83,7 @@ export function AnalyticsMap({ cells, selected, focus, onViewport, onSelect, onD
         container: root.current, style: styleUrl(initialTheme), center: [127.8, 36.15], zoom: 5.65,
         minZoom: 4, maxZoom: 18, maxBounds: [[113, 26], [143, 48]], renderWorldCopies: false,
         dragRotate: false, touchPitch: false, attributionControl: { compact: true },
+        locale: { "NavigationControl.ZoomIn": "지도 확대", "NavigationControl.ZoomOut": "지도 축소" },
         localIdeographFontFamily: '"Malgun Gothic", "Noto Sans CJK KR", sans-serif',
       });
     } catch (error) {

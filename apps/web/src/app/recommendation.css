@@ -50,9 +50,11 @@
 .compare-dialog header h2 { font-size: 17px; }
 .compare-dialog > p { color: var(--muted); font-size: 12px; }
 .compare-scroll { overflow: auto; min-height: 0; border: 1px solid var(--border); border-radius: 6px; }
-.compare-scroll table { width: 100%; min-width: 450px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.compare-scroll table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.compare-scroll table:has(thead th:nth-child(3)) { min-width: 450px; }
 .compare-scroll th, .compare-scroll td { padding: 7px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
   font-size: 12px; overflow-wrap: anywhere; }
+.compare-scroll td { font-variant-numeric: tabular-nums; }
 .compare-scroll th:first-child { position: sticky; left: 0; width: 106px; color: var(--muted); background: var(--panel-alt); }
 .compare-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-alt); }
 .compare-scroll thead th:first-child { z-index: 2; }
@@ -67,6 +69,9 @@
   .recommend-status { font-size: 11px; word-break: keep-all; }
   .recommend-toolbar .ui-button { padding-inline: 7px; }
   .compare-dialog { inset: auto 0 0; width: 100%; transform: none; border-radius: 10px 10px 0 0; max-height: 86dvh; }
+  .compare-dialog .ui-button { min-height: 44px; min-width: 44px; }
   .compare-scroll th:first-child { width: 88px; }
+}
+@media (max-width: 480px) {
   .compare-scroll-hint { display: block; }
 }

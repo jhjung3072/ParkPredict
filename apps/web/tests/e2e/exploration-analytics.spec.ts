@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { mockVectorTiles } from "../fixtures/vector";
 
@@ -65,9 +66,14 @@ test("지도·순위·필터·차트가 연동되고 테마와 모바일 동작�
 
   await page.getByRole("button", { name: "라이트 모드로 전환" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 360, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await expect(page.getByRole("button", { name: "조건 적용" })).toBeVisible();
+  const zoom = page.getByRole("button", { name: "지도 확대", exact: true });
+  await expect(zoom).toBeVisible();
+  expect(await zoom.boundingBox()).toMatchObject({ width: 44, height: 44 });
+  expect(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze())
+    .toMatchObject({ violations: [] });
   expect(events).toBe(0);
 });
 

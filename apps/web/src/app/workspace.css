@@ -25,6 +25,10 @@
   --canvas: #0d1725;
   --map-focal: #152843;
   --grid-line: #22344b;
+  --analysis-blue: #61a6ef;
+  --analysis-cyan: #4fc8c4;
+  --analysis-ink: var(--analysis-cyan);
+  --analysis-faint: #307dc433;
   --shadow: #03070c82;
   --overlay: #030712a6;
   --radius: 7px;
@@ -56,6 +60,10 @@
   --canvas: #eaf1fa;
   --map-focal: #f5f8fd;
   --grid-line: #cdd9ea;
+  --analysis-blue: #245f9f;
+  --analysis-cyan: #087c7a;
+  --analysis-ink: #076562;
+  --analysis-faint: #2a78c821;
   --shadow: #1f365f32;
   --overlay: #0f213d70;
 }

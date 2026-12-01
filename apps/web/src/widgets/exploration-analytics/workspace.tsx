@@ -75,8 +75,14 @@ function Summary({ report, pending }: { report?: Report; pending: boolean }) {
   ];
   return <dl className="analytics-summary" aria-label="핵심 분석 수치">
     {values.map(({ label, value, hint }) => <div key={label}>
-      <dt>{label}</dt><dd>{pending ? <span className="skeleton" aria-label="집계 중" /> : value === undefined ? "—" : number.format(value)}{value !== undefined ? <small>건</small> : null}</dd>
-      <span>{hint}</span>
+      <dt>{label}</dt>
+      <dd>
+        <span className="analytics-summary-value">
+          {pending ? <span className="skeleton" aria-label="집계 중" /> : value === undefined ? "—" : number.format(value)}
+          {value !== undefined ? <small>건</small> : null}
+        </span>
+        <span className="analytics-summary-note">{hint}</span>
+      </dd>
     </div>)}
   </dl>;
 }

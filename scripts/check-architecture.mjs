@@ -13,10 +13,11 @@ const localPortfolio = ".portfolio-local";
 const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
   "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md", "docs/engineering/ci.md",
-  "docs/design/visual-direction.md", "docs/design/design-system.md", "docs/design/interaction-guidelines.md",
+  "PRODUCT.md", "DESIGN.md", "docs/design/visual-direction.md", "docs/design/design-system.md",
+  "docs/design/interaction-guidelines.md", "docs/design/review-workflow.md",
   "docs/adr/0001-monorepo.md", "docs/adr/0002-modular-monolith.md", "docs/adr/0003-ai-harness.md",
 ];
-const projectSkills = ["frontend-development", "backend-development", "code-verification", "code-review"];
+const projectSkills = ["frontend-development", "backend-development", "code-verification", "code-review", "design-quality-review"];
 const specKitSkills = ["analyze", "checklist", "clarify", "constitution", "converge", "implement", "plan", "specify", "tasks"];
 const skillFiles = [...projectSkills, ...specKitSkills.map((name) => `speckit-${name}`)]
   .map((name) => `.agents/skills/${name}/SKILL.md`);
