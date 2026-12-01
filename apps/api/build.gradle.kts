@@ -28,6 +28,14 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-kafka")
+    constraints {
+        runtimeOnly("at.yawk.lz4:lz4-java:1.11.4") {
+            because("Kafka 전이 의존성의 CVE-2026-106449, CVE-2026-106450, CVE-2026-106451 수정")
+        }
+        runtimeOnly("org.xerial.snappy:snappy-java:1.1.10.12") {
+            because("Kafka 전이 의존성의 CVE-2026-93451, CVE-2026-108106, CVE-2026-116590 수정")
+        }
+    }
     implementation("org.hibernate.orm:hibernate-spatial")
     implementation("io.github.openfeign.querydsl:querydsl-jpa:7.7")
     annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:7.7:jpa")

@@ -12,7 +12,7 @@ const trackedLocalProfile = "apps/api/src/main/resources/application-local.yml";
 const localPortfolio = ".portfolio-local";
 const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
-  "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md",
+  "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md", "docs/engineering/ci.md",
   "docs/design/visual-direction.md", "docs/design/design-system.md", "docs/design/interaction-guidelines.md",
   "docs/adr/0001-monorepo.md", "docs/adr/0002-modular-monolith.md", "docs/adr/0003-ai-harness.md",
 ];
@@ -22,15 +22,17 @@ const skillFiles = [...projectSkills, ...specKitSkills.map((name) => `speckit-${
   .map((name) => `.agents/skills/${name}/SKILL.md`);
 export const requiredFiles = [
   ...instructions, ...requiredDocs, ...skillFiles, constitution,
-  ".editorconfig", ".gitattributes", ".gitignore", ".nvmrc", ".codex/config.toml", ".github/workflows/ci.yml",
+  ".editorconfig", ".gitattributes", ".gitignore", ".nvmrc", ".codex/config.toml",
+  ".github/workflows/ci.yml", ".github/workflows/sentry-source-maps.yml",
   "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "apps/web/package.json", "compose.yaml", ".env.example",
   "apps/web/next.config.ts", "apps/web/tsconfig.json", "apps/web/eslint.config.mjs",
-  "apps/web/vitest.config.mts", "apps/web/playwright.config.ts", "apps/web/components.json",
+  "apps/web/vitest.config.mts", "apps/web/playwright.config.ts", "apps/web/playwright.live.config.ts", "apps/web/components.json",
   "docs/api/parking-openapi.json", "apps/web/src/shared/api/generated/parking.ts",
   "apps/api/build.gradle.kts", "apps/api/settings.gradle.kts", "apps/api/gradlew", "apps/api/gradlew.bat",
   "apps/api/gradle/wrapper/gradle-wrapper.jar", "apps/api/gradle/wrapper/gradle-wrapper.properties",
   "scripts/gradle.mjs", "scripts/verify.mjs", "scripts/check-architecture.mjs", "scripts/harness.test.mjs",
   "scripts/web.mjs", "scripts/api-contract.mjs",
+  "scripts/verify-integration.mjs", "scripts/fixtures/integration.sql",
   "scripts/check-infrastructure.mjs", "scripts/check-infrastructure.sql", trackedLocalProfile,
   "apps/api/src/main/resources/db/migration/V1__enable_postgis.sql",
   ".specify/integration.json", ".specify/init-options.json", ".specify/workflows/speckit/workflow.yml",
@@ -42,7 +44,7 @@ export const requiredFiles = [
 const requiredScripts = {
   "package.json": [
     "dev", "dev:web", "dev:api", "build", "build:web", "build:api", "test:api", "lint:web", "typecheck:web",
-    "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "test:harness",
+    "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "verify:integration", "test:harness",
     "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import", "data:link:seoul", "data:link:ts",
     "test:web", "test:e2e", "test:e2e:live", "api:schema", "api:schema:check", "api:types", "api:types:check",
   ],
@@ -78,6 +80,7 @@ function isPrivateFile(path) {
   if (path === trackedLocalProfile) return false;
   const name = basename(path).toLowerCase();
   return (name !== ".env.example" && /^\.env(?:\.|$)/.test(name))
+    || name === ".sentryclirc"
     || /^application-(?:local|secret).*\.(?:yml|yaml|properties)$/.test(name)
     || /\.(?:pem|key|p12|pfx)$/.test(name)
     || (/^(?:auth\.json|credentials\.json|\.credentials\.json)$/.test(name) && /^\.(?:codex|agents)\//.test(path));
@@ -163,6 +166,12 @@ export function checkArchitecture(root = repository, { trackedFiles = readTracke
       issues.push(`Nested workspace lockfile: ${path}`);
     }
     if (entry.isFile() && /^docs\/.*\.md$/i.test(path)) documents.add(path);
+    if (entry.isDirectory() && /^specs\/\d{3}-[^/]+$/.test(path)) {
+      for (const file of ["spec.md", "plan.md", "tasks.md"]) {
+        const featureFile = `${path}/${file}`;
+        if (!statSync(join(root, featureFile), { throwIfNoEntry: false })?.isFile()) issues.push(`Missing feature artifact: ${featureFile}`);
+      }
+    }
     if (entry.isFile()) checkWebDependencies(root, path, issues);
   }
   checkLinks(root, documents, issues);

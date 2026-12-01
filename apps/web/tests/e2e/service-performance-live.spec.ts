@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { mockVectorTiles } from "../fixtures/vector";
 
 test.skip(process.env.PARKPREDICT_STEP15_LIVE !== "1", "STEP 15 생산 빌드의 실제 서비스 검증에서 실행합니다.");
 test.use({ launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
-test.setTimeout(120_000);
+const longRun = process.env.PARKPREDICT_STEP16_MEMORY === "1";
+test.setTimeout(longRun ? 240_000 : 120_000);
 
 const scope = "/?mode=radius&origin=map&longitude=126.978&latitude=37.5665&radiusM=1000";
 const dashboard = "/analytics?from=2026-11-17&to=2026-11-30&origin=DEMO";
@@ -24,6 +26,10 @@ async function reading(page: Page) {
 }
 
 test("탐색, 상세, 요금, 추천, 비교와 분석 화면의 생산 빌드와 반복 이동을 확인한다", async ({ page }) => {
+  if (longRun) {
+    await mockVectorTiles(page);
+    await page.route("**/api/v1/analytics/events", route => route.fulfill({ status: 202 }));
+  }
   await page.addInitScript(() => {
     const timing = { lcp: 0, cls: 0, interactions: [] as number[], firstParkingSymbolsMs: null as number | null };
     Object.defineProperty(window, "serviceTiming", { value: timing });
@@ -62,7 +68,8 @@ test("탐색, 상세, 요금, 추천, 비교와 분석 화면의 생산 빌드�
     await cdp.send("HeapProfiler.collectGarbage");
     const { usedSize } = await cdp.send("Runtime.getHeapUsage");
     const dom = await cdp.send("Memory.getDOMCounters");
-    return { usedBytes: usedSize, ...dom };
+    const detachedRoots = longRun ? (await cdp.send("DOM.getDetachedDomNodes")).detachedNodes.length : undefined;
+    return { usedBytes: usedSize, ...dom, detachedRoots };
   };
 
   await page.goto(scope);
@@ -110,18 +117,19 @@ test("탐색, 상세, 요금, 추천, 비교와 분석 화면의 생산 빌드�
   expect(calls.get("/api/v1/analytics/map")).toBe(mapCalls + 1);
   snapshots.push(await heap());
 
-  const repetitions = process.env.PARKPREDICT_STEP15_EXTENDED === "1" ? 30 : 10;
+  const repetitions = longRun ? 75 : process.env.PARKPREDICT_STEP15_EXTENDED === "1" ? 30 : 10;
   for (let i = 0; i < repetitions; i++) {
     await page.getByRole("link", { name: "주차장 탐색", exact: true }).click();
     await expect(page.locator(".parking-row").first()).toBeVisible();
     await expect(page.locator(".analytics-map-host")).toHaveCount(0);
-    await page.getByRole("link", { name: "탐색 분석", exact: true }).click();
-    await expect(page.locator(".analytics-map-host")).toHaveAttribute("data-drawn", /^[1-9]\d*$/);
+    if (longRun) await page.goBack(); // 이전 분석 URL의 기간과 DEMO 출처를 유지한다.
+    else await page.getByRole("link", { name: "탐색 분석", exact: true }).click();
+    await expect(grid).toHaveAttribute("data-drawn", /^[1-9]\d*$/);
     await expect(page.locator(".analytics-canvas canvas.maplibregl-canvas")).toHaveCount(1);
     await expect(page.locator(".vector-host")).toHaveCount(0);
     snapshots.push(await heap());
   }
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: longRun ? 360 : 390, height: 844 });
   await page.getByRole("button", { name: "라이트 모드로 전환" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -134,6 +142,24 @@ test("탐색, 상세, 요금, 추천, 비교와 분석 화면의 생산 빌드�
       initial, afterInteractions, analytics, firstAnalyticsSymbolsMs, zoomObservedMs,
       analyticsHeapAfterGc: snapshots, counts: Object.fromEntries(calls),
     }, null, 2));
+  }
+  if (longRun) {
+    await page.getByRole("link", { name: "주차장 탐색", exact: true }).click();
+    await page.getByRole("button", { name: "지도 영역", exact: true }).click();
+    await expect(page.locator(".vector-host canvas.maplibregl-canvas")).toBeVisible();
+    await page.getByRole("button", { name: "주차장 검색 및 필터" }).click();
+    await expect(page.getByRole("textbox", { name: "주차장 검색어" })).toBeVisible();
+    await page.getByRole("button", { name: "주차장 검색 및 필터" }).click();
+    await page.getByRole("button", { name: "목록", exact: true }).click();
+    const row = page.locator(".parking-row").first();
+    await row.click();
+    const sheet = page.getByRole("dialog", { name: "주차장 상세" });
+    await expect(sheet.getByRole("heading").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    if (output) await page.screenshot({ path: join(output, "light-mobile-detail.png") });
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(row).toBeFocused();
   }
 });
 

@@ -35,6 +35,7 @@
     "verify:architecture": "node scripts/check-architecture.mjs",
     "verify:fast": "node scripts/verify.mjs fast",
     "verify": "node scripts/verify.mjs all",
+    "verify:integration": "node scripts/verify-integration.mjs",
     "test:harness": "node --test scripts/harness.test.mjs",
     "test:web": "pnpm --filter web test",
     "test:e2e": "pnpm --filter web test:e2e",

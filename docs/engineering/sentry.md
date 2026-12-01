@@ -41,8 +41,10 @@ try { pnpm sentry:build } finally { Remove-Item Env:SENTRY_AUTH_TOKEN }
 
 업로드 빌드는 Turbopack이 생성한 Debug ID와 소스 맵을 전송할 수 있습니다. Sentry에 원본 프로젝트 코드가 전송되므로 승인된 코드로만 실행합니다. SDK의 삭제 옵션으로 브라우저 정적 소스 맵을 정리합니다. 검증은 Issue의 Releases, Environment와 원본 스택을 확인하고, Project Settings의 Source Maps에서 Artifact Bundle을 대조합니다. Performance/Explore의 Trace View에서 웹·API 스팬의 부모와 자식 관계를 확인합니다.
 
+GitHub의 `Sentry Source Maps` 워크플로는 기본 브랜치에서 수동으로 실행합니다. 환경에 필요한 비밀과 변수, 실행 절차는 [CI 실행 지침](ci.md)에 있습니다.
+
 ## 로컬 검증과 성능
 
 `node scripts/sentry-receiver.mjs`는 루프백에서만 합성 Envelope를 받습니다. HTTP 503을 재현하려면 `PARKPREDICT_SENTRY_RECEIVER_FAIL=1`을 설정합니다. 두 SDK의 DSN에 서로 다른 합성 프로젝트 ID와 수신기 주소를 설정하고 샘플률 1.0으로 실행합니다. Verify와 CI는 일반 설정으로 실행합니다.
 
-`PARKPREDICT_STEP15_LIVE=1`·`PARKPREDICT_SENTRY_PERFORMANCE=1`로 격리 서비스에 `pnpm test:e2e:live sentry-performance-live`를 실행합니다. Sentry 전 빌드, 비활성 빌드, 로컬 수신기로 활성화한 빌드를 각각 생산 빌드로 비교합니다. 실제 Chromium과 같은 지도 조회 조건에서 세 개의 콜드 컨텍스트를 사용합니다. 운영 INP 및 장기 브라우저 메모리는 별도 측정 대상입니다.
+`PARKPREDICT_SENTRY_PERFORMANCE=1`로 `pnpm test:e2e:live sentry-performance-live`를 실행합니다. Sentry 적용 전, 비활성화 및 루프백 수신기로 활성화한 생산 빌드를 같은 Chromium과 지도 조회 조건의 새 컨텍스트에서 비교합니다. 표본 수, 타일 조건과 반복 탐색 메모리 측정 방법은 [성능 재측정](ci.md#성능-재측정)에서 확인합니다.

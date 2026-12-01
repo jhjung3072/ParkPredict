@@ -14,6 +14,7 @@ API 테스트가 포함되는 `pnpm test:api`, `pnpm build:api`, `pnpm verify:fa
 | `pnpm verify` | 아키텍처 → 웹 검증과 빌드 → Gradle `build` → Harness 자체 테스트 |
 | `pnpm test:e2e` | Chromium에서 합성 응답의 검색·오류·테마·리사이징·접근성 검증 |
 | `pnpm test:e2e:live` | 로컬 실제 카탈로그 스모크와 선택 실행되는 격리 스택 Kafka 검증 |
+| `pnpm verify:integration` | 격리 Compose에서 생산 웹과 API, 라이브 OpenAPI, Chromium과 Kafka 멱등 저장 검증 |
 
 기본 Playwright는 준비·클러스터·반경·리사이즈를 테스트 SDK로 검증합니다. 실제 PostGIS 스모크와 카카오 인증 스모크는 별도입니다. 라이브 카카오 호출 전에 웹 도메인과 앱 무료 쿼터를 확인합니다. [지도 검증 절차](../../specs/004-interactive-parking-map/quickstart.md)
 
@@ -39,4 +40,4 @@ STEP 15의 Actuator 테스트는 관리 포트, 경로 라벨 제한, 요청 추
 | 민감한 정보 | 아키텍처 검사는 Git 인덱스에서 환경 파일, 로컬 Spring 설정, 키 파일과 에이전트 인증 파일의 이름을 확인합니다. `.env.example`과 환경변수 참조를 담은 API의 `application-local.yml`을 허용합니다. 변경 코드와 문서에 담긴 자격증명, 개인정보 및 외부 공개 범위는 diff에서 검토합니다. |
 | Git 변경사항 | `git diff --check`, `git diff --cached --check`, `git status --short`, `git diff`, `git diff --cached`를 확인합니다. 새 파일은 `git status`에서 찾아 직접 검토하고, 의도한 범위에 해당하는지 확인합니다. |
 
-GitHub Actions는 Push와 Pull Request에서 Linux 러너로 `pnpm verify`와 Chromium을 설치한 합성 E2E를 실행합니다. 러너는 Testcontainers용 Docker Engine, Node.js 24, pnpm 10과 Temurin 25를 사용합니다. 라이브 Smoke 및 스키마 비교는 로컬 실행 환경에서 수행합니다. [CI 정의](../../.github/workflows/ci.yml)
+GitHub Actions의 기본 검증은 Linux에서 pnpm verify, 프로덕션 빌드에 대한 합성 Chromium, 격리된 실제 인프라의 pnpm verify:integration을 실행합니다. 기존 OpenAPI에서 생성한 타입은 기본 검증에서, 실행 중인 API와 OpenAPI 스냅샷은 통합 검증에서 대조합니다. [CI와 로컬 재현](ci.md)\n

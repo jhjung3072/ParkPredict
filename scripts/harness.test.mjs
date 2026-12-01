@@ -94,7 +94,7 @@ test("nested Git, nested workspace lockfiles and tracked private files are detec
   mkdirSync(join(directory, "packages/example"), { recursive: true });
   writeFileSync(join(directory, "packages/example/.git"), "gitdir: fixture");
   writeFileSync(join(directory, "packages/example/pnpm-lock.yaml"), "");
-  const trackedFiles = () => ["apps/web/.env.local", ".env", ".codex/auth.json",
+  const trackedFiles = () => ["apps/web/.env.local", ".env", ".codex/auth.json", ".sentryclirc",
     "apps/api/src/main/resources/application-local-secrets.yml", ".portfolio-local/benchmarks/README.md"];
 
   assert.deepEqual(checkArchitecture(directory, { trackedFiles }), [
@@ -103,6 +103,7 @@ test("nested Git, nested workspace lockfiles and tracked private files are detec
     "Private file tracked by Git: .codex/auth.json",
     "Private file tracked by Git: .env",
     "Private file tracked by Git: .portfolio-local/benchmarks/README.md",
+    "Private file tracked by Git: .sentryclirc",
     "Private file tracked by Git: apps/api/src/main/resources/application-local-secrets.yml",
     "Private file tracked by Git: apps/web/.env.local",
   ]);
@@ -120,6 +121,17 @@ test("missing package scripts and broken document paths are detected", (t) => {
     "Missing script in apps/web/package.json: test:e2e",
     "Missing script in apps/web/package.json: test:e2e:live",
     "Missing script in apps/web/package.json: typecheck",
+  ]);
+});
+
+test("feature documents required by Spec Kit are detected when missing", (t) => {
+  const directory = fixture(t);
+  const feature = join(directory, "specs/999-fixture");
+  mkdirSync(feature, { recursive: true });
+  writeFileSync(join(feature, "spec.md"), "# Synthetic feature");
+  assert.deepEqual(checkArchitecture(directory, { trackedFiles: () => [] }), [
+    "Missing feature artifact: specs/999-fixture/plan.md",
+    "Missing feature artifact: specs/999-fixture/tasks.md",
   ]);
 });
 
