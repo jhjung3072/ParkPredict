@@ -1,40 +1,62 @@
 # 데이터베이스와 공간 검색
 
-PostgreSQL은 원천과 주차장 기본정보 및 최소 Import 결과를 보존합니다. 컬럼·기본값·제약·생성 및 원천 매핑의 상세 정의는 첫 기능의 [정규 모델](../../specs/001-import-parking-basics/data-model.md)을 사용합니다.
+PostgreSQL은 원천·시설·Import 결과와 탐색 이벤트를 보존합니다. ERD는 Flyway V1–V7의 실제 주요 관계를 표시합니다. [카탈로그 모델](../../specs/001-import-parking-basics/data-model.md) · [분석 모델](../../specs/011-exploration-analytics/data-model.md)
 
 ```mermaid
 erDiagram
-    parking_source ||--o{ parking_lot : provides
-    parking_source ||--o{ import_run : scopes
-    parking_lot ||--o| parking_source_mapping : verified_as
-    parking_source {
+    PARKING_SOURCE ||--o{ PARKING_LOT : provides
+    PARKING_SOURCE ||--o{ IMPORT_RUN : scopes
+    PARKING_LOT ||--o| PARKING_SOURCE_MAPPING : seoul
+    PARKING_LOT ||--o| TS_PARKING_MAPPING : ts
+    INTERACTION_EVENT ||--o{ INTERACTION_EVENT_FACILITY : references
+    PARKING_SOURCE {
         text source_code PK
     }
-    parking_lot {
+    PARKING_LOT {
         uuid id PK
         text source_code FK
         text external_id
         geometry location
         date reference_date
+        jsonb operating_hours
+        jsonb fee_terms
     }
-    import_run {
+    IMPORT_RUN {
         uuid id PK
         text source_code FK
         text status
         timestamptz started_at
     }
-    parking_source_mapping {
+    PARKING_SOURCE_MAPPING {
         uuid parking_lot_id PK,FK
         text guide_code UK
         text live_code UK
         text catalog_fingerprint
         timestamptz verified_at
     }
+    TS_PARKING_MAPPING {
+        uuid parking_lot_id PK,FK
+        varchar source_code UK
+        timestamptz verified_at
+    }
+    INTERACTION_EVENT {
+        uuid event_id PK
+        varchar event_type
+        varchar data_origin
+        timestamptz occurred_at
+        jsonb payload
+    }
+    INTERACTION_EVENT_FACILITY {
+        uuid event_id PK,FK
+        uuid parking_lot_id PK
+    }
 ```
 
-내부 UUID와 원천 코드·외부 ID를 분리합니다. 구조화한 운영·요금 단면은 기본정보와 함께 보존합니다. Flyway V1은 PostGIS 확장, V2는 시설과 실행 스키마, V3는 원천 위경도 텍스트·장애인 주차구역·공간 검색 인덱스, V4는 확인한 서울 시설 연결을 추가합니다.
+내부 UUID를 상세·선택·분석에 쓰고 `(source_code, external_id)` 유일 제약으로 원천 Import의 기존 시설을 찾습니다. 운영·요금은 시설 행의 JSONB에 보존합니다. 원천 위경도 문자열을 보관하고 검증된 경우만 WGS84 Point를 기록합니다. 누락과 유효하지 않은 좌표는 상태로 남겨 기본 목록에서 읽을 수 있습니다.
 
 `parking_source_mapping`은 내부 시설, OA-13122 코드와 OA-21709 코드에 각각 유일성을 적용합니다. 대조한 이름·주소·유형·면수, 좌표 비교 여부와 검증 시각을 기록합니다. 카탈로그가 바뀌면 해시 확인으로 오래된 연결을 조회에서 제외합니다. 현황 자체는 Redis에 저장합니다. [수동 연결과 최신성](data-ingestion.md)
+
+V5는 공단 식별자와 내부 시설의 검증된 매핑을 추가합니다. V6는 이벤트 ID를 PK로 보존하고, V7은 데이터 출처와 이벤트·시설 관계를 추가합니다. `interaction_event_facility`의 `parking_lot_id`는 카탈로그를 조회할 때 조인하는 논리 참조다. 시설 미존재 이벤트를 집계하고 추적할 수 있도록 카탈로그 FK는 두지 않습니다. 이벤트와의 FK는 삭제 시 연관 행을 정리합니다. 시설 역조회는 `(parking_lot_id, event_id)`, 기간·출처 집계는 `(data_origin, occurred_at)` 인덱스를 사용합니다.
 
 ## 공간 타입과 인덱스
 

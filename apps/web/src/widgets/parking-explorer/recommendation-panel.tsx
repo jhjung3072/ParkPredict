@@ -28,7 +28,12 @@ export function RecommendationControls({ enabled, hasRadius, hasTerms, preferenc
   const dirty = preference && (preference.mode !== mode || mode === "CUSTOM"
     && (Object.keys(weights) as (keyof typeof weights)[]).some(key => weights[key] !== preference.weights[key]));
   return <section className="recommend-control" aria-label="추천 조건"
-    onKeyDown={(event) => { if (event.key === "Escape" && open) close(); }}>
+    onKeyDown={(event) => {
+      if (event.key === "Escape" && open) {
+        event.stopPropagation();
+        close();
+      }
+    }}>
     <Button ref={toggle} size="small" aria-expanded={open} aria-controls="recommend-settings" onClick={() => setOpen(!open)}>
       <ListOrdered size={15} aria-hidden="true" />추천 조건
     </Button>

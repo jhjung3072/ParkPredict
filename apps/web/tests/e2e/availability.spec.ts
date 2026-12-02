@@ -122,6 +122,7 @@ test("이전 범위 요청을 취소하고 부분 장애·재시도와 360px 시
   });
   const canceled = page.waitForEvent("requestfailed", { predicate: (request) => request.url().endsWith("availability/query") });
   await page.goto("/");
+  await page.getByRole("button", { name: "주차 조건", exact: true }).click();
   await lookup(page).click();
   await started.promise;
   await expect(view(page)).toContainText("현황 조회 중");

@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { alpha, beta, extra, fixtureDetail, fixturePage } from "../fixtures/parking";
+import { mockVectorTiles } from "../fixtures/vector";
 
 const parkingPath = "/api/v1/parking-lots";
 test.beforeEach(async ({ page, baseURL }) => {
@@ -32,6 +33,42 @@ async function searchFor(page: Page, term: string) {
   await search(page).fill(term);
   await page.getByRole("button", { name: "검색", exact: true }).click();
 }
+
+test("360px 지도에서 조건과 설정을 펼치고 키보드로 돌아온다", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.context().addCookies([{ name: "parkpredict-map", value: "auto", url: baseURL! }]);
+  await mockVectorTiles(page);
+  await mock(page);
+  await page.goto("/");
+  await expect(page.locator('.interactive-map[data-map-ready="true"]')).toBeVisible();
+  const canvas = await page.locator(".vector-host").boundingBox();
+  expect(Math.min(800, canvas!.y + canvas!.height) - canvas!.y).toBeGreaterThanOrEqual(480);
+  const conditions = page.getByRole("button", { name: "주차 조건", exact: true });
+  const settings = page.getByRole("button", { name: "지도 설정", exact: true });
+  const fee = page.getByRole("button", { name: "주차 예정 조건", exact: true });
+  const style = page.getByRole("combobox", { name: "지도 스타일", exact: true });
+  for (const control of [conditions, settings, page.getByRole("button", { name: "지도 확대", exact: true })]) {
+    const area = await control.boundingBox();
+    expect(area!.height).toBeGreaterThanOrEqual(44);
+    expect(area!.width).toBeGreaterThanOrEqual(44);
+  }
+  await expect(fee).toBeHidden();
+  await conditions.focus();
+  await page.keyboard.press("Enter");
+  await expect(fee).toBeVisible();
+  await fee.focus();
+  await page.keyboard.press("Escape");
+  await expect(conditions).toBeFocused();
+  await expect(fee).toBeHidden();
+  await expect(style).toBeHidden();
+  await settings.focus();
+  await page.keyboard.press("Space");
+  await style.focus();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  await expect(style).toBeHidden();
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
+});
 
 test("검색 링크, 뒤로·앞으로, 필터, 초기화와 커서 페이지", async ({ page }) => {
   await mock(page);

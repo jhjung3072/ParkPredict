@@ -56,3 +56,5 @@ Impeccable 종료 코드 0은 주요 발견 없음, 1은 대상 스캔 실패, 2
 | 로딩, 빈 결과, 오류 | `shared/ui/recovery.tsx`, 탐색·분석 `workspace.tsx`, 재시도와 나머지 화면 유지 |
 
 `pnpm test:storybook`은 합성 데이터에서 UI 동작과 axe 위반을 검사한다. Playwright는 동일한 브라우저 환경에서 개발자가 승인한 이미지를 비교한다. Hallmark와 Impeccable의 시각 판단은 디자인 검토 과정에서 선택적으로 사용한다. [카탈로그와 기준선 승인](storybook.md)
+
+STEP 16-0에서 분석의 출처 대비와 통계 마크업, 모바일 지도·순위 조작, 비교 표 키보드 스크롤을 개선했다. 당시 Hallmark FAIL 36건과 Impeccable 정적 1건·탐색 렌더 8건이 남았다. 앱 범위와 실제 조작에 미치는 영향을 대조하고, 출시형 화면 규칙과 지도 작업공간의 문맥 차이는 검토 판단에 반영한다. 결정론적 Storybook·axe와 승인 스냅샷은 CI에서 실행한다. [최종 원격 결과](../engineering/ci.md)

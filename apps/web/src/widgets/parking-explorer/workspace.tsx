@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ChevronRight, CircleAlert, Database, List, Map as MapIcon, MapPin, PanelLeftClose, PanelLeftOpen,
-  PanelRightClose, PanelRightOpen, SearchX, SquareParking, X } from "lucide-react";
+  PanelRightClose, PanelRightOpen, SearchX, SlidersHorizontal, SquareParking, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -100,6 +100,9 @@ export function Workspace() {
   const resultList = useRef<ParkingListHandle>(null);
   const [camera, setCamera] = useState<(CameraTarget & { scope: string }) | null>(null);
   const [mapFilters, setMapFilters] = useState(false);
+  const [conditionsOpen, setConditionsOpen] = useState(false);
+  const conditionsTrigger = useRef<HTMLButtonElement>(null);
+  const conditionsId = useId();
   const [sortByFee, setSortByFee] = useState(false);
   const list = useInfiniteQuery(listOptions(criteria, destination?.id));
   const rows = useMemo(() => Array.from(new Map(list.data?.pages.flatMap((page) =>
@@ -321,7 +324,7 @@ export function Workspace() {
       </div>
     </header>
 
-    <main className="workspace-main" id="workspace-main">
+    <main className="workspace-main" id="workspace-main" data-mobile-view={mobileView}>
       <div className="overview-bar">
         <div className="overview-title"><div className="overview-icon"><Activity size={19} /></div>
           <div><h1>주차장 탐색</h1><p>전국 주차장 기본정보</p></div>
@@ -331,37 +334,50 @@ export function Workspace() {
           <div><span>좌표 확인</span><strong>{list.data ? rows.filter((lot) => lot.locationStatus === "VALID").length : "—"}</strong></div>
         </div>
       </div>
-      <div className="service-toolbar">
-        <AvailabilityControl state={availability} total={rows.length} onRequest={() => { setMapDisplay("availability"); availability.request(); }} />
-        <FeePlanner terms={feeTerms} pending={pricing.loading} failed={pricing.failed} total={rows.length} limit={pricing.count}
-          onCommit={(terms) => {
-            setMapDisplay("fee");
-            pricing.confirm(terms);
-            setSearchUrl(publicSearch(publicCriteria, terms));
-          }}
-          onClear={() => {
-            pricing.cancelIntent();
-            if (display === "fee") setMapDisplay("base");
-            setSortByFee(false);
-            setSearchUrl(publicSearch(publicCriteria));
-          }}
-          onRetry={pricing.retry} />
-      </div>
-      <div className="recommend-toolbar">
-        <RecommendationControls enabled={Boolean(recommendationInput)} hasRadius={Boolean(radius)} hasTerms={Boolean(feeTerms)}
-          preference={recommendation.preference} result={result} pending={recommendation.pending}
-          notice={recommendation.failed ? "추천 요청에 실패했습니다. 조건을 확인하고 다시 실행하세요."
-            : recommendation.requiresRefresh ? "추천에 반영한 현황의 유효 시간이 지났습니다. 다시 실행하세요."
-            : recommendation.changedScope ? "검색 범위 또는 주차 예정 조건이 바뀌었습니다. 추천을 다시 실행하세요." : undefined}
-          onRun={value => { recommendation.run(value); setMapDisplay("recommendation"); }} />
-        <Comparison values={comparisons} terms={feeTerms}
-          onOpen={() => startInteraction("COMPARISON_EXECUTED")({ parkingLotIds: comparisonIds, facilityCount: comparisonIds.length })}
-          onRemove={id => toggleComparison(scope, id)} onClear={clearComparison} />
-      </div>
       <nav className="mobile-tabs" aria-label="탐색 보기">
         <Button variant="ghost" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List size={16} />목록</Button>
         <Button variant="ghost" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><MapIcon size={16} />지도 영역</Button>
+        {mobileView === "map" ? <Button ref={conditionsTrigger} variant="ghost" aria-expanded={conditionsOpen}
+          aria-controls={conditionsId} onClick={() => setConditionsOpen(open => !open)}>
+          <SlidersHorizontal size={16} aria-hidden="true" />주차 조건
+        </Button> : null}
       </nav>
+      <div className="workspace-conditions" id={conditionsId} data-open={conditionsOpen}
+        onKeyDown={event => {
+          const button = conditionsTrigger.current;
+          if (event.key === "Escape" && conditionsOpen && button?.getClientRects().length) {
+            setConditionsOpen(false);
+            button.focus();
+          }
+        }}>
+        <div className="service-toolbar">
+          <AvailabilityControl state={availability} total={rows.length} onRequest={() => { setMapDisplay("availability"); availability.request(); }} />
+          <FeePlanner terms={feeTerms} pending={pricing.loading} failed={pricing.failed} total={rows.length} limit={pricing.count}
+            onCommit={(terms) => {
+              setMapDisplay("fee");
+              pricing.confirm(terms);
+              setSearchUrl(publicSearch(publicCriteria, terms));
+            }}
+            onClear={() => {
+              pricing.cancelIntent();
+              if (display === "fee") setMapDisplay("base");
+              setSortByFee(false);
+              setSearchUrl(publicSearch(publicCriteria));
+            }}
+            onRetry={pricing.retry} />
+        </div>
+        <div className="recommend-toolbar">
+          <RecommendationControls enabled={Boolean(recommendationInput)} hasRadius={Boolean(radius)} hasTerms={Boolean(feeTerms)}
+            preference={recommendation.preference} result={result} pending={recommendation.pending}
+            notice={recommendation.failed ? "추천 요청에 실패했습니다. 조건을 확인하고 다시 실행하세요."
+              : recommendation.requiresRefresh ? "추천에 반영한 현황의 유효 시간이 지났습니다. 다시 실행하세요."
+              : recommendation.changedScope ? "검색 범위 또는 주차 예정 조건이 바뀌었습니다. 추천을 다시 실행하세요." : undefined}
+            onRun={value => { recommendation.run(value); setMapDisplay("recommendation"); }} />
+          <Comparison values={comparisons} terms={feeTerms}
+            onOpen={() => startInteraction("COMPARISON_EXECUTED")({ parkingLotIds: comparisonIds, facilityCount: comparisonIds.length })}
+            onRemove={id => toggleComparison(scope, id)} onClear={clearComparison} />
+        </div>
+      </div>
 
       <div ref={grid} className="workspace-grid" data-left={leftOpen} data-right={rightOpen} data-mobile={mobileView}
         data-full={full} data-map-filters={mapFilters} data-sheet-open={showSheet}>

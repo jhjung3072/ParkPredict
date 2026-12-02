@@ -6,7 +6,7 @@ ParkPredict는 공공데이터를 활용해 주차장 탐색, 예상 요금, 현
 - 웹 기능은 관제형 디자인 시스템, 실제 데이터, 반응형 접근성과 브라우저 검증을 수용 기준으로 둡니다. [웹 디자인 지침](docs/design/visual-direction.md)
 - `apps/api`는 Java 25, Spring Boot 4, Spring MVC, Actuator, Bean Validation, JUnit을 사용합니다. 실행과 빌드에는 Gradle Wrapper를 사용합니다.
 - 로컬 API는 Docker Compose의 PostgreSQL·PostGIS와 Redis에 연결합니다. API 통합 테스트는 Docker Engine에서 Testcontainers를 사용합니다. [로컬 인프라](docs/engineering/local-infrastructure.md)
-- Apache Kafka 기반 탐색 이벤트 분석은 구현과 통합 검증이 필요한 필수 후속 기능입니다. 사용자의 검색·요금·현황 요청과 수동 Import는 브로커 상태와 독립적으로 동작해야 합니다. [개발 로드맵](docs/engineering/roadmap.md)
+- Apache Kafka 기반 탐색 이벤트와 PostgreSQL 분석을 구현했습니다. 사용자의 검색·요금·현황 요청과 수동 Import는 브로커 상태와 독립적으로 동작해야 합니다. [개발 상태와 제한](docs/engineering/roadmap.md)
 
 ## 시작과 탐색
 

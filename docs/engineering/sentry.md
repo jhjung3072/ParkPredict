@@ -45,6 +45,8 @@ GitHub의 `Sentry Source Maps` 워크플로는 기본 브랜치에서 수동으�
 
 ## 로컬 검증과 성능
 
+별도 합성 검증의 실제 Sentry Cloud에서 Browser·React 오류의 원본 매핑과 Browser → BFF → Spring Boot → PostgreSQL의 부모·자식 span을 확인했습니다. 전송 실패 격리는 로컬 수신기 연결 거부로 검증했습니다. SSR 원본 줄 매핑, Kafka DLT Cloud 전송 및 선택적 GitHub Source Maps 워크플로는 확인 범위 밖입니다. [원격 검증 상태](ci.md)
+
 `node scripts/sentry-receiver.mjs`는 루프백에서만 합성 Envelope를 받습니다. HTTP 503을 재현하려면 `PARKPREDICT_SENTRY_RECEIVER_FAIL=1`을 설정합니다. 두 SDK의 DSN에 서로 다른 합성 프로젝트 ID와 수신기 주소를 설정하고 샘플률 1.0으로 실행합니다. Verify와 CI는 일반 설정으로 실행합니다.
 
 `PARKPREDICT_SENTRY_PERFORMANCE=1`로 `pnpm test:e2e:live sentry-performance-live`를 실행합니다. Sentry 적용 전, 비활성화 및 루프백 수신기로 활성화한 생산 빌드를 같은 Chromium과 지도 조회 조건의 새 컨텍스트에서 비교합니다. 표본 수, 타일 조건과 반복 탐색 메모리 측정 방법은 [성능 재측정](ci.md#성능-재측정)에서 확인합니다.

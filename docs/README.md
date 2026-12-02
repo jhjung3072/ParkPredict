@@ -4,15 +4,16 @@
 
 | 작업 | 읽을 문서 |
 | --- | --- |
-| 앱 실행과 개발 환경 준비 | [프로젝트 README](../README.md) |
+| 앱 실행과 개발 환경 준비 | [프로젝트 README](../README.md), [Windows 실행과 검증](engineering/runbook.md) |
 | PostgreSQL·PostGIS, Redis 설정과 문제 해결 | [로컬 인프라](engineering/local-infrastructure.md) |
 | 기능 명세, 구현 계획 또는 소규모 수정 | [개발 워크플로](engineering/workflow.md), [프로젝트 헌법](../.specify/memory/constitution.md) |
 | 웹 또는 API 변경 | [웹 지침](../apps/web/AGENTS.md), [API 지침](../apps/api/AGENTS.md) 중 해당 영역 |
-| 데이터 흐름과 앱 사이의 관계 | [아키텍처 개요](architecture/overview.md), [백엔드와 계산](architecture/backend.md), [프론트엔드](architecture/frontend.md) |
+| 데이터 흐름과 앱 사이의 관계 | [아키텍처 개요](architecture/overview.md), [요청 흐름](architecture/request-flows.md), [백엔드와 계산](architecture/backend.md), [프론트엔드](architecture/frontend.md) |
+| 기술별 책임과 대안 | [기술 선택과 비용](architecture/technology-decisions.md) |
 | 저장 구조와 외부 연동 | [ERD·공간 검색](architecture/database.md), [수동 Import·온디맨드 현황](architecture/data-ingestion.md), [REST 계약](api/overview.md) |
 | 공공 API와 지도 제공 범위 | [주차 데이터 소스](research/parking-data-sources.md), [데이터 타당성](research/data-feasibility.md), [카카오맵](research/kakao-maps.md), [벡터 지도](research/vector-maps.md) |
 | 서비스 요구사항과 출시 조건 | [서비스 요구사항](requirements/product-requirements.md), [MVP 범위](requirements/mvp-scope.md) |
-| 기능 제공 순서와 필수 후속 작업 | [개발 로드맵](engineering/roadmap.md) |
+| 최종 구현·검증 범위와 남은 과제 | [개발 상태](engineering/roadmap.md), [최종 문서 수용 기준](../specs/017-final-documentation/spec.md) |
 | 첫 기능 설계 | [수동 Import 명세](../specs/001-import-parking-basics/spec.md), [계획](../specs/001-import-parking-basics/plan.md), [작업 목록](../specs/001-import-parking-basics/tasks.md) |
 | 공간 검색과 기본정보 조회 | [검색 명세](../specs/002-parking-spatial-search/spec.md), [REST 계약](../specs/002-parking-spatial-search/contracts/search.md), [검증 절차](../specs/002-parking-spatial-search/quickstart.md) |
 | 서울 현황과 Redis | [현황 명세](../specs/006-realtime-parking-availability/spec.md), [REST 계약](../specs/006-realtime-parking-availability/contracts/availability.md), [캐시 ADR](adr/0010-seoul-availability-cache.md) |

@@ -5,4 +5,4 @@
 - [x] T003 고정 Linux 후보 생성, 누락 및 시각 변화 검출, 복구를 검증한다.
 - [x] T004 Harness와 GitHub Actions에 연결하고 기존 기능 및 번들을 검증한다.
 - [x] T005 개발자가 초기 후보를 승인하고 공식 기준으로 등록한다.
-- [ ] T006 사용자 푸시 이후 새 Workflow의 원격 실행을 확인한다.
+- [x] T006 커밋 `cfb3c1a`의 원격 verify와 Design Quality Gate가 성공했다. 승인 기준 17개의 비교 단계가 실제 실행됐다. [Run #21](https://github.com/jhjung3072/ParkPredict/actions/runs/46783579167)

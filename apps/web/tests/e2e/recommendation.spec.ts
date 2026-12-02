@@ -88,6 +88,7 @@ test("가중치 입력은 명시 실행까지 대기하고 순위·두 지도·�
   await expect(page.getByRole("button", { name: "지도: 추천 1", exact: true })).toBeVisible();
   expect(calls).toBe(2);
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "주차 조건", exact: true }).click();
   await page.getByRole("button", { name: "시설 비교 3/3" }).click();
   const dialog = page.getByRole("dialog", { name: "주차장 비교" });
   expect(await dialog.getByRole("button", { name: "비교 닫기" }).boundingBox())

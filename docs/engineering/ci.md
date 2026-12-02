@@ -2,9 +2,21 @@
 
 `Quality Gate`는 `main` 푸시, Pull Request, 수동 실행에서 Ubuntu 24.04, Node.js 24, pnpm 10과 Temurin 25를 사용합니다. Gradle은 저장소의 Wrapper로 실행합니다. 동일 브랜치의 이전 검증은 새 실행이 시작되면 취소됩니다. Actions 권한은 `contents: read`이며, 외부 Action은 커밋 SHA로 고정합니다. 기본 검증에 Sentry, Kakao 또는 공공데이터 서비스의 자격증명이 필요하지 않습니다. [워크플로](../../.github/workflows/ci.yml) · [GitHub Actions 보안 지침](https://docs.github.com/en/actions/reference/security/secure-use)
 
-## 깨끗한 체크아웃에서 실행
+## 검사 구성
 
 독립 `Design Quality Gate`는 Storybook 정적 빌드, Chromium 컴포넌트 테스트와 axe, 고정 Linux Docker 환경의 승인 기준선 비교를 필수로 실행합니다. 기준선 누락과 허용치를 넘는 시각 차이는 실패로 처리합니다. [시각 기준선 승인](../design/storybook.md)
+
+## 확인한 원격 실행
+
+| 범위 | 커밋 및 결과 |
+| --- | --- |
+| STEP 16 통합 | `82ac712` · verify 성공. [Run #17](https://github.com/jhjung3072/ParkPredict/actions/runs/46613779856) |
+| STEP 16-0 디자인 개선 | `da27b5a` · verify 성공. [Run #18](https://github.com/jhjung3072/ParkPredict/actions/runs/46649017188) |
+| STEP 16-1 | `cfb3c1a` · 2026-12-02 기준 verify 및 Design Quality Gate 성공. 전체 실행 5분 11초, Storybook 27개와 승인 기준 17개 통과. [Run #21](https://github.com/jhjung3072/ParkPredict/actions/runs/46783579167) |
+
+Run #20은 시각 비교 17개가 통과한 뒤 Linux 정리 단계에서 종료 코드 1로 실패했습니다. Run #21에서는 Linux 실행자의 UID·GID로 컨테이너를 실행한 수정 후 `Compare approved visual baselines`가 성공했습니다. 선택적 Sentry Source Maps는 원격 실행 기록을 확인한 시점에 0건이었습니다. [Run #20](https://github.com/jhjung3072/ParkPredict/actions/runs/46782323875)
+
+## 깨끗한 체크아웃에서 실행
 
 Docker Engine을 시작하고 저장소 루트에서 실행합니다. 로컬 Spec Kit 작성에는 PowerShell과 Python 및 uv가 필요하며, CI의 기존 명세 구조 검증은 Node.js로 실행됩니다.
 

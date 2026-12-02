@@ -29,7 +29,7 @@
     {
       "id": 1,
       "title": "API 및 의존성 도달 상태",
-      "description": "1은 정상 또는 도달, 0은 실패를 뜻합니다.",
+      "description": "현재 표본 기준으로 1은 정상, 0은 중단, 값 없음은 미수집 또는 표본 부족을 뜻합니다.",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -49,8 +49,23 @@
             {
               "type": "value",
               "options": {
+                "-1": { "text": "미수집 / 표본 부족", "color": "gray" },
                 "0": { "text": "중단", "color": "red" },
                 "1": { "text": "정상", "color": "green" }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": { "text": "미수집 / 표본 부족", "color": "gray" }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": { "text": "미수집 / 표본 부족", "color": "gray" }
               }
             }
           ]
@@ -66,7 +81,8 @@
           },
           "expr": "up{job=\"parkpredict-api\"}",
           "legendFormat": "API 스크레이프",
-          "range": true
+          "instant": true,
+          "range": false
         },
         {
           "refId": "B",
@@ -74,9 +90,10 @@
             "type": "prometheus",
             "uid": "parkpredict-prometheus"
           },
-          "expr": "parkpredict_dependency_up",
+          "expr": "parkpredict_dependency_up or on (dependency) label_replace(vector(-1), \"dependency\", \"kafka\", \"__name__\", \".*\")",
           "legendFormat": "{{dependency}}",
-          "range": true
+          "instant": true,
+          "range": false
         }
       ],
       "options": {
@@ -135,6 +152,7 @@
     {
       "id": 3,
       "title": "HTTP 5xx 응답 비율",
+      "description": "최근 5분의 5xx 요청 수를 전체 API 요청 수로 나눈 비율입니다. 요청 표본이 없는 구간은 비워 둡니다.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -149,6 +167,8 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
+          "min": 0,
+          "max": 1,
           "noValue": "미수집 / 표본 부족"
         },
         "overrides": []

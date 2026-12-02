@@ -3,9 +3,9 @@
 import { PanelBoundary } from "@/shared/ui/recovery";
 import { breadcrumb } from "@/shared/telemetry/browser";
 
-import { Compass, Layers3, List, MapPin, Maximize, Minimize, Minus, Plus, SlidersHorizontal, Target } from "lucide-react";
+import { Compass, Layers3, List, MapPin, Maximize, Minimize, Minus, Plus, Settings2, SlidersHorizontal, Target } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { ParkingLot } from "@/entities/parking-lot/model";
 import { lotPoint, validBounds, type Bounds, type Spatial } from "@/entities/parking-lot/search";
 import { toneDetails, type AvailabilityIndex } from "@/entities/parking-lot/availability";
@@ -59,6 +59,10 @@ export function MapShell(props: MapProps) {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [tilted, setTilted] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsTrigger = useRef<HTMLButtonElement>(null);
+  const displayToolsId = useId();
+  const radiusToolsId = useId();
   const [handoff, setHandoff] = useState<{ view?: Viewport; spatial: string; camera: CameraTarget | null }>();
   const controls = useRef<MapControls | null>(null);
   const viewport = useRef<Viewport>(null);
@@ -130,7 +134,16 @@ export function MapShell(props: MapProps) {
     <header className="panel-heading map-heading"><div><Layers3 size={17} /><h2 id="map-title">지도 작업 영역</h2></div>
       <span className="map-mode" data-live={ready}><span aria-hidden="true" />{mode}</span>
     </header>
-    <div className="map-tools">
+    <div className="map-tools" data-settings-open={settingsOpen}
+      onKeyDown={event => {
+        const button = settingsTrigger.current;
+        if (event.key === "Escape" && !event.defaultPrevented && settingsOpen
+          && event.target instanceof Element && !event.target.closest(".place-search")
+          && button?.getClientRects().length) {
+          setSettingsOpen(false);
+          button.focus();
+        }
+      }}>
       <PlaceSearch onChoose={props.onDestination} />
       <div className="map-tool-row" aria-label="지도 조작">
         <div className="map-zoom">
@@ -145,7 +158,10 @@ export function MapShell(props: MapProps) {
           <List size={15} /><span>기본 검색</span></Button> : null}
         <Button className="mobile-map-filter" size="icon" aria-label="주차장 검색 및 필터" aria-pressed={filtersOpen}
           onClick={props.onFilters}><SlidersHorizontal size={16} /></Button>
-        <div className="map-display-tools">
+        <Button ref={settingsTrigger} className="mobile-map-settings" size="icon" aria-label="지도 설정"
+          aria-expanded={settingsOpen} aria-controls={radius ? `${displayToolsId} ${radiusToolsId}` : displayToolsId}
+          onClick={() => setSettingsOpen(open => !open)}><Settings2 size={16} aria-hidden="true" /></Button>
+        <div className="map-display-tools" id={displayToolsId}>
           <label className="map-style-select"><Layers3 size={15} aria-hidden="true" /><span className="sr-only">지도 스타일</span>
             <select value={preference} onChange={(event) => chooseStyle(readMapPreference(event.target.value))}>
               <option value="auto">자동 · {providers[theme]}</option>
@@ -170,7 +186,7 @@ export function MapShell(props: MapProps) {
           </Button>
         </div>
       </div>
-      {radius ? <div className="radius-strip">
+      {radius ? <div className="radius-strip" id={radiusToolsId}>
         <Button size="small" onClick={() => controls.current?.showDestination()} disabled={!ready} aria-label={`${destinationLabel} 지도에서 보기`}>
           <MapPin size={15} /><span>{destinationLabel}</span>
         </Button>

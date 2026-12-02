@@ -52,4 +52,8 @@ sequenceDiagram
 
 원천 시각 문자열은 서울 지역 시간으로 해석해 UTC로 전달합니다. `NOW_PRK_VHCL_UPDT_TM`은 제공자 업데이트 시각입니다. 스냅샷의 수신 시각과 분리하며 센서 측정 시각으로 단정할 수 없습니다. `NOW_PRK_VHCL_CNT`는 점유입니다. 활성 연계 상태의 검증된 같은 원천 행에서 전체 면과 점유 대수의 차이를 가용면으로 표시하되, 실제 현장과 차이가 날 수 있음을 명시합니다. 누락·미지원·미확인·만차를 구분합니다. [현황 계약](../api/overview.md) · [스냅샷 ADR](../adr/0010-seoul-availability-cache.md)
 
-테스트는 실제 PostgreSQL·Redis, 지연과 정상·오류 페이지를 제공하는 HTTP 대역을 사용합니다. 안전한 공식 TLS 확인 전까지 테스트 키·Fixture는 이 테스트 경계에서만 사용합니다.
+테스트는 실제 PostgreSQL·Redis와 모의 HTTP 정상·지연·오류 응답을 사용합니다. 공식 계약과 공개 표본을 확인했으며, 승인 키로 공식 HTTPS에서 전체 실제 연동을 확인하는 과제는 남아 있습니다. [서울 검증 상태](../../specs/006-realtime-parking-availability/tasks.md)
+
+## 한국교통안전공단 보고값
+
+전국 카탈로그와 검증된 연결을 V5의 `ts_parking_mapping`에 저장합니다. 승인된 HTTPS 응답에서 공단 보고 잔여면을 확인한 시설을 연결합니다. 런타임 캐시와 갱신 잠금은 서울과 독립적으로 관리합니다. 원천 관측 시각이 없는 값은 보고 잔여면으로 표시하며, 검증된 현재 가용면과 추천의 주차 여유 점수에 포함하지 않습니다. [원천 검증](../../specs/008-ts-parking-availability/quickstart.md) · [다중 원천 결정](../adr/0012-ts-availability.md)
