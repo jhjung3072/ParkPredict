@@ -33,7 +33,6 @@ Story는 [디자인 기준](../../DESIGN.md)과 실제 서비스의 CSS·Tailwin
 
 1. `pnpm storybook:build`와 `pnpm test:visual:update`를 실행한다. 출력 경로의 PNG를 검토하고 `pnpm test:visual:candidate`로 재현성을 확인한다.
 2. 개발자가 변경된 디자인과 이미지를 검토한다. 합성 데이터가 담긴 승인된 PNG만 `apps/web/tests/visual/baselines/`에 복사한다. 같은 경로에 `approved.json`을 만들고 `image`에 실행 스크립트의 전체 이미지 식별자를, `review`에 승인한 PR이나 승인 기록의 식별자를 입력한다.
-3. 최초 승인 PR에서 CI의 시각 비교 단계를 상시 실행하도록 전환한다. `.github/workflows/ci.yml`에서 `Compare approved visual baselines`의 조건과 승인 대기 안내 단계를 제거한다. 이후 CI에서 기준이 사라지면 비교가 실패한다.
-4. `pnpm verify:design`을 실행한다. 비교에 실패하면 터미널의 결과 경로에서 Expected·Actual·Diff를 확인한다. 의도한 UI 변경도 동일한 개발자 검토 절차를 적용한다.
+3. `pnpm verify:design`을 실행한다. 비교에 실패하면 터미널의 결과 경로에서 Expected·Actual·Diff를 확인한다. 의도한 UI 변경도 동일한 개발자 검토 절차를 적용한다.
 
-현재 초기 기준선은 승인 대기 중이다. Design Quality Gate는 그동안 정적 Storybook과 브라우저·axe 검사 결과를 판정하고, 시각 비교에 승인 대기 안내를 표시한다. CI의 후보 생성과 갱신은 금지한다. 생성물, 실패 이미지와 개인 결과는 Git 제외 영역에 저장한다.
+초기 기준선 17장은 2026-12-02 개발자 승인을 받아 등록했다. Design Quality Gate는 정적 Storybook 빌드, 브라우저·axe 검사와 승인된 시각 기준선 비교를 필수로 실행한다. 승인 정보나 기준 이미지의 누락은 실패로 처리한다. CI의 후보 생성과 갱신은 금지한다. 생성물, 실패 이미지와 개인 결과는 Git 제외 영역에 저장한다. [승인 기록](../../apps/web/tests/visual/baselines/approved.json)

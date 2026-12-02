@@ -4,7 +4,7 @@
 
 ## 깨끗한 체크아웃에서 실행
 
-독립 `Design Quality Gate`는 Storybook 정적 빌드, Chromium 컴포넌트 테스트와 axe를 실행합니다. 승인된 시각 기준선은 같은 Linux Docker 이미지에서 비교합니다. 최초 개발자 승인 대기는 CI 안내에 표시됩니다. [시각 기준선 승인](../design/storybook.md)
+독립 `Design Quality Gate`는 Storybook 정적 빌드, Chromium 컴포넌트 테스트와 axe, 고정 Linux Docker 환경의 승인 기준선 비교를 필수로 실행합니다. 기준선 누락과 허용치를 넘는 시각 차이는 실패로 처리합니다. [시각 기준선 승인](../design/storybook.md)
 
 Docker Engine을 시작하고 저장소 루트에서 실행합니다. 로컬 Spec Kit 작성에는 PowerShell과 Python 및 uv가 필요하며, CI의 기존 명세 구조 검증은 Node.js로 실행됩니다.
 

@@ -77,8 +77,4 @@ jobs:
       - name: Verify Storybook interactions and accessibility
         run: pnpm test:storybook
       - name: Compare approved visual baselines
-        if: hashFiles('apps/web/tests/visual/baselines/approved.json') != ''
         run: pnpm test:visual
-      - name: Report pending visual baseline review
-        if: hashFiles('apps/web/tests/visual/baselines/approved.json') == ''
-        run: echo "::notice::Visual regression comparison is pending developer approval of the initial baseline."
