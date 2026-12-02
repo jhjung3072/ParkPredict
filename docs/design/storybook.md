@@ -29,6 +29,8 @@ Story는 [디자인 기준](../../DESIGN.md)과 실제 서비스의 CSS·Tailwin
 
 스크린샷 환경은 Playwright 1.65.1 공식 Ubuntu Noble Linux amd64 이미지다. [실행 스크립트](../../scripts/storybook-visual.mjs)의 다이제스트가 Chromium과 컨테이너 글꼴을 고정한다. Windows에서도 같은 Docker 환경을 쓴다. 뷰포트 1440×900 및 360×800, 배율 1, `ko-KR`, `Asia/Seoul`, 합성 시각, reduced motion과 고정 벡터 타일을 쓴다. SwiftShader 지도를 화면에 포함한다. 비교 허용치는 색 거리 임계값 0.1과 기본 최대 3픽셀이다. 모바일 상세의 제목 글리프에서 250픽셀의 래스터 편차를 관측해 해당 이미지 한 장에만 256픽셀(0.09%)을 허용한다. Docker는 loopback만 사용한다. 실제 지도 연동은 기존 Playwright 검증으로 확인한다.
 
+Linux에서는 Docker 테스트 프로세스가 실행자의 UID·GID를 사용한다. 결과 파일과 임시 디렉터리 정리는 같은 사용자 권한으로 수행된다.
+
 ## 기준선 승인과 갱신
 
 1. `pnpm storybook:build`와 `pnpm test:visual:update`를 실행한다. 출력 경로의 PNG를 검토하고 `pnpm test:visual:candidate`로 재현성을 확인한다.

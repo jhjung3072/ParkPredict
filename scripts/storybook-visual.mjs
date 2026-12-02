@@ -48,8 +48,12 @@ function run(mode) {
     }
     cpSync(site, join(stage, "site"), { recursive: true });
     if (mode !== "candidate") cpSync(mode === "check" ? approved : candidate, stageBaselines, { recursive: true });
+    const userArgs = process.platform === "linux"
+      ? ["--user", `${process.getuid()}:${process.getgid()}`, "--env", "HOME=/tmp"]
+      : [];
     const result = spawnSync("docker", [
       "run", "--rm", "--platform", "linux/amd64", "--network", "none", "--shm-size", "1g",
+      ...userArgs,
       "--mount", `type=bind,source=${stage},target=/work`, "--workdir", "/work", image,
       "node", "node_modules/@playwright/test/cli.js", "test", "--config", "playwright.config.mjs",
       "--update-snapshots=" + (mode === "candidate" ? "all" : "none"),
