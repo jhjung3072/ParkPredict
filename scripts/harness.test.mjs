@@ -117,9 +117,12 @@ test("missing package scripts and broken document paths are detected", (t) => {
 
   assert.deepEqual(checkArchitecture(directory, { trackedFiles: () => [] }), [
     "Broken Markdown link in docs/extra.md: gone.md",
+    "Missing script in apps/web/package.json: storybook",
+    "Missing script in apps/web/package.json: storybook:build",
     "Missing script in apps/web/package.json: test",
     "Missing script in apps/web/package.json: test:e2e",
     "Missing script in apps/web/package.json: test:e2e:live",
+    "Missing script in apps/web/package.json: test:storybook",
     "Missing script in apps/web/package.json: typecheck",
   ]);
 });

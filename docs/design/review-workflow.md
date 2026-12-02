@@ -42,7 +42,7 @@ Impeccable 종료 코드 0은 주요 발견 없음, 1은 대상 스캔 실패, 2
 
 원본 출력은 Git 제외 위치에 저장한다. 기존·신규 발견은 파일·규칙·렌더 조건을 대조한다. 가상화·모바일 탭에 숨은 비활성 화면과 화면 밖 skip link의 지적은 키보드로 재현한다. 지도 엔진의 내부 CSS와 색상도 프로젝트 상태 의미와 대조한다. 규칙 예외가 필요하면 대상·근거·영향과 확인한 검사를 기록한다. 평가형 검사와 외부 도구는 수동으로 실행하며 기존 Quality Gate가 오류·접근성과 기능 계약을 확인한다.
 
-## Storybook 후보
+## Storybook에서 재현할 변경
 
 | 대상 | 현재 구현과 대표 상태 |
 | --- | --- |
@@ -55,4 +55,4 @@ Impeccable 종료 코드 0은 주요 발견 없음, 1은 대상 스캔 실패, 2
 | 차트, 통계, 출처 | 분석 `charts.tsx`와 `workspace.tsx`, 건수 범례·DEMO·축·표·순위 |
 | 로딩, 빈 결과, 오류 | `shared/ui/recovery.tsx`, 탐색·분석 `workspace.tsx`, 재시도와 나머지 화면 유지 |
 
-승인된 디자인에서 STEP 16-1의 Visual Regression Baseline을 확정한다.
+`pnpm test:storybook`은 합성 데이터에서 UI 동작과 axe 위반을 검사한다. Playwright는 동일한 브라우저 환경에서 개발자가 승인한 이미지를 비교한다. Hallmark와 Impeccable의 시각 판단은 디자인 검토 과정에서 선택적으로 사용한다. [카탈로그와 기준선 승인](storybook.md)

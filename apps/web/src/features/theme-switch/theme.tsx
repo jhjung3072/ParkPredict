@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type Theme = "dark" | "light";
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void } | null>(null);
+export const ThemeContext = createContext<{ theme: Theme; toggle: () => void } | null>(null);
 
 export function useTheme() {
   const value = useContext(ThemeContext);

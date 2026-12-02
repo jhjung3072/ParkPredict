@@ -14,7 +14,7 @@ const requiredDocs = [
   "README.md", "docs/README.md", "docs/architecture/overview.md",
   "docs/engineering/harness.md", "docs/engineering/workflow.md", "docs/engineering/quality-gates.md", "docs/engineering/ci.md",
   "PRODUCT.md", "DESIGN.md", "docs/design/visual-direction.md", "docs/design/design-system.md",
-  "docs/design/interaction-guidelines.md", "docs/design/review-workflow.md",
+  "docs/design/interaction-guidelines.md", "docs/design/review-workflow.md", "docs/design/storybook.md",
   "docs/adr/0001-monorepo.md", "docs/adr/0002-modular-monolith.md", "docs/adr/0003-ai-harness.md",
 ];
 const projectSkills = ["frontend-development", "backend-development", "code-verification", "code-review", "design-quality-review"];
@@ -28,11 +28,13 @@ export const requiredFiles = [
   "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "apps/web/package.json", "compose.yaml", ".env.example",
   "apps/web/next.config.ts", "apps/web/tsconfig.json", "apps/web/eslint.config.mjs",
   "apps/web/vitest.config.mts", "apps/web/playwright.config.ts", "apps/web/playwright.live.config.ts", "apps/web/components.json",
+  "apps/web/vitest.storybook.config.mts", "apps/web/.storybook/main.ts", "apps/web/.storybook/preview.tsx",
+  "apps/web/tests/visual/playwright.config.mjs", "apps/web/tests/visual/catalog.spec.mjs",
   "docs/api/parking-openapi.json", "apps/web/src/shared/api/generated/parking.ts",
   "apps/api/build.gradle.kts", "apps/api/settings.gradle.kts", "apps/api/gradlew", "apps/api/gradlew.bat",
   "apps/api/gradle/wrapper/gradle-wrapper.jar", "apps/api/gradle/wrapper/gradle-wrapper.properties",
   "scripts/gradle.mjs", "scripts/verify.mjs", "scripts/check-architecture.mjs", "scripts/harness.test.mjs",
-  "scripts/web.mjs", "scripts/api-contract.mjs",
+  "scripts/web.mjs", "scripts/api-contract.mjs", "scripts/storybook-visual.mjs",
   "scripts/verify-integration.mjs", "scripts/fixtures/integration.sql",
   "scripts/check-infrastructure.mjs", "scripts/check-infrastructure.sql", trackedLocalProfile,
   "apps/api/src/main/resources/db/migration/V1__enable_postgis.sql",
@@ -48,8 +50,12 @@ const requiredScripts = {
     "verify:web", "verify:api", "verify:architecture", "verify:fast", "verify", "verify:integration", "test:harness",
     "infra:up", "infra:down", "infra:stop", "infra:ps", "infra:logs", "infra:check", "data:import", "data:link:seoul", "data:link:ts",
     "test:web", "test:e2e", "test:e2e:live", "api:schema", "api:schema:check", "api:types", "api:types:check",
+    "storybook", "storybook:build", "test:storybook", "test:visual", "test:visual:update", "test:visual:candidate", "verify:design",
   ],
-  "apps/web/package.json": ["dev", "build", "start", "lint", "typecheck", "test", "test:e2e", "test:e2e:live"],
+  "apps/web/package.json": [
+    "dev", "build", "start", "lint", "typecheck", "test", "test:e2e", "test:e2e:live",
+    "storybook", "storybook:build", "test:storybook",
+  ],
 };
 const ignoredDirectories = new Set([
   "node_modules", ".pnpm-store", ".next", "out", "build", ".gradle", "coverage", "test-results",

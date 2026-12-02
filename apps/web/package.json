@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:live": "playwright test --config playwright.live.config.ts"
+    "test:e2e:live": "playwright test --config playwright.live.config.ts",
+    "storybook": "node .storybook/prepare.mjs && storybook dev -p 6006 --host 127.0.0.1 --ci",
+    "storybook:build": "node .storybook/prepare.mjs && storybook build --disable-telemetry",
+    "test:storybook": "node .storybook/prepare.mjs && vitest run --config vitest.storybook.config.mts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.1",
@@ -33,20 +36,30 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
+    "@storybook/addon-a11y": "10.6.10",
+    "@storybook/addon-docs": "10.6.10",
+    "@storybook/addon-vitest": "10.6.10",
+    "@storybook/nextjs-vite": "10.6.10",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "4.3.3",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "31.0.1",
     "msw": "3.0.8",
+    "msw-storybook-addon": "3.0.3",
     "openapi-typescript": "7.13.0",
+    "storybook": "10.6.10",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   }
 }

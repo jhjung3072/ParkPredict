@@ -8,6 +8,9 @@ API 테스트가 포함되는 `pnpm test:api`, `pnpm build:api`, `pnpm verify:fa
 | --- | --- |
 | `pnpm verify:architecture` | 저장소 구조, 스크립트, 문서 경로, Git 인덱스에 포함된 환경 및 자격증명 파일 경로 확인 |
 | `pnpm verify:web` | 웹 ESLint, TypeScript, 생성 타입, Vitest 및 프로덕션 빌드 |
+| `pnpm test:storybook` | 실제 UI의 Chromium 인터랙션과 WCAG 태그 axe 검사 |
+| `pnpm test:visual` | 고정 Linux 환경에서 승인된 시각 기준선 비교 |
+| `pnpm verify:design` | Storybook 정적 빌드, 인터랙션·axe 및 시각 비교 |
 | `pnpm verify:api` | Gradle `build`, 여기에 포함된 JUnit 테스트와 API 패키징 |
 | `pnpm verify:fast` | 아키텍처 검사, 웹 Lint·Typecheck·계약·Vitest, Gradle `test` |
 | `pnpm test:harness` | Node.js 내장 테스트 러너로 검증 실행기와 아키텍처 규칙 확인 |

@@ -10,6 +10,8 @@ AI Harness는 Codex가 코드, 요구사항, 기술 결정과 실제 검증 출�
 
 ## 디자인 품질
 
+공통 UI, 탐색·분석 흐름과 디자인 토큰 변경은 Storybook에서 재현한다. `pnpm test:storybook`은 브라우저 동작과 axe를 검사하고 `pnpm test:visual`은 승인한 이미지를 비교한다. 디자인 변경의 단일 실행 명령은 `pnpm verify:design`이다. 개발자 승인 대기 상태는 결과에 남기고 AI가 기준을 자동으로 갱신하지 않는다. [Storybook과 기준선 절차](../design/storybook.md)
+
 `$design-quality-review`는 UI 작업에서 기존 `$frontend-development`를 보완합니다. Impeccable은 제품 문맥과 실제 화면의 시각 Critique 및 기술 Audit에 사용하고, Hallmark는 앱 범위에서 시각 패턴을 보조 점검합니다. 검토한 문제는 기존 디자인 기준, 실제 Chromium과 axe에서 재현한 뒤 필요한 범위에서 수정합니다. 비UI 작업에서는 일반 개발·검증 흐름을 따릅니다. [공식 버전, 설치, 검사와 후속 적용 대상](../design/review-workflow.md)
 
 ## 피드백과 승인

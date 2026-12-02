@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "storybook-static/**",
+    ".storybook/generated/**",
     "next-env.d.ts",
   ]),
 ]);

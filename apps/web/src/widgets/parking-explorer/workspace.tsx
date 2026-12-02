@@ -386,7 +386,7 @@ export function Workspace() {
                 }}>불러온 범위 요금순</Button> : null}</div>
             {result && display === "recommendation" ? <RecommendationOverview result={result} /> : null}
             <div ref={scroll} className="results-scroll" data-virtual={rows.length >= virtualThreshold}
-              aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
+              role="region" aria-label="주차장 목록" aria-busy={list.isPending || list.isFetchingNextPage}>
               {list.isPending ? <ListSkeleton /> : rows.length > 0 ? <ParkingList ref={resultList} scroll={scroll}
                 rows={displayedRows} selected={chosen ?? active} onSelect={choose} availability={availability.byId}
                 fees={pricing.byId} pricingActive={Boolean(feeTerms)} ranked={ranked} showRanks={display === "recommendation"}

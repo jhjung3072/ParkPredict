@@ -25,6 +25,9 @@ apps/api/bin/
 next-env.d.ts
 
 # Logs, tests and temporary files
+storybook-static/
+/.storybook/generated/
+/apps/web/.storybook/generated/
 *.log
 coverage/
 test-results/

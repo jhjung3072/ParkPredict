@@ -12,3 +12,4 @@
 - 관제형 테마와 인터랙션을 의미 토큰으로 구현합니다. 실제 응답으로 제공 범위와 상태를 표시하고 대표 데스크톱·모바일을 브라우저에서 확인합니다. [디자인 시스템](../../docs/design/design-system.md) · [인터랙션](../../docs/design/interaction-guidelines.md)
 - 서울 현황은 사용자 동작에서만 조회합니다. SSR, 경로 prefetch, 화면 포커스·재연결 및 지도 이동에서 현황을 자동 요청하지 않습니다. [상태와 요청 정책](../../docs/architecture/frontend.md)
 - 루트의 `pnpm verify:web`로 타입 생성 일치, Lint, TypeScript, 단위 테스트와 빌드를 확인합니다. 사용자 흐름 변경은 `pnpm test:e2e`와 실제 화면의 상태·화면 크기를 확인합니다. [검증 기준](../../docs/engineering/quality-gates.md)
+- 공통 UI·테마나 탐색·분석 화면을 변경하면 대표 Story에서 실제 컴포넌트와 상태를 확인합니다. UI 동작과 axe는 `pnpm test:storybook`으로, 승인된 시각 기준선은 `pnpm verify:design`으로 검증합니다. [Storybook](../../docs/design/storybook.md)

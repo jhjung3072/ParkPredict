@@ -25,6 +25,7 @@
 | 풀스택 오류 추적 | [명세](../specs/013-sentry-error-tracing/spec.md), [Sentry 실행과 검증](engineering/sentry.md), [오류 추적 ADR](adr/0017-sentry-error-tracing.md) |
 | 프론트엔드 탐색 UI | [시각 방향](design/visual-direction.md), [디자인 시스템](design/design-system.md), [인터랙션](design/interaction-guidelines.md), [기본 탐색](../specs/003-frontend-foundation/spec.md), [지도 탐색](../specs/004-interactive-parking-map/spec.md) |
 | 디자인 스킬과 브라우저 검토 | [디자인 품질 검토](design/review-workflow.md), [제품 문맥](../PRODUCT.md), [디자인 문맥](../DESIGN.md) |
+| Storybook과 시각 회귀 | [카탈로그와 기준선 승인](design/storybook.md), [명세](../specs/016-storybook-visual/spec.md), [ADR](adr/0019-storybook-visual.md) |
 | Codex, Skills 또는 MCP 설정 | [AI Harness](engineering/harness.md) |
 | 실행할 검사와 완료 기준 | [Quality Gate](engineering/quality-gates.md) |
 | GitHub Actions, 격리된 통합 검증과 Sentry 업로드 | [CI 실행 지침](engineering/ci.md), [통합 검증 명세](../specs/014-integration-ci/spec.md), [CI ADR](adr/0018-integration-ci.md) |

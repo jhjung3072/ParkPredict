@@ -203,7 +203,7 @@ export function MapShell(props: MapProps) {
       </div> : null}
     </div>
     <footer className="map-footer">
-      <div className="map-legend" aria-label="지도 범례"><span><i aria-hidden="true" className="legend-parking">P</i>주차장</span>
+      <div className="map-legend" role="group" aria-label="지도 범례"><span><i aria-hidden="true" className="legend-parking">P</i>주차장</span>
         <span><i aria-hidden="true" className="legend-selected">P</i>선택</span>
         <span><i aria-hidden="true" className="legend-destination">◆</i>목적지</span>
         <span><i aria-hidden="true" className="legend-cluster">3</i>조회 시설 묶음</span>
